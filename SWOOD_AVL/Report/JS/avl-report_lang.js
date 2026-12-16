@@ -296,6 +296,54 @@
       "cut.zoom.in": "Hereinzoomen",
       "cut.zoom.out": "Herauszoomen",
       "cut.zoom.reset": "Zoom zurücksetzen",
+      "cut.print.btn": "Drucken",
+      "cut.print.scope": "Umfang",
+      "cut.print.scope.all": "Alle Platten ({n})",
+      "cut.print.scope.cur": "Nur Platte {i}",
+      "cut.print.sec.plan": "Schnittplan-PDF (A4)",
+      "cut.print.opt.plan": "Schnittpläne & Schnittlisten",
+      "cut.print.opt.cover": "Deckblatt & Platten-Index",
+      "cut.print.opt.index": "Teile-Indexierung (#1, #2…) & Maße",
+      "cut.print.sec.labels": "Etiketten-PDF (100×50 mm)",
+      "cut.print.opt.labels": "Produktions-Labels ({count} Stk.)",
+      "cut.print.opt.labels_hint": "In Säge-Reihenfolge (separate PDF)",
+      "cut.print.action.none": "Bitte Option wählen",
+      "cut.print.action.plan": "Schnittplan-PDF erstellen ({pages} S.)",
+      "cut.print.action.labels": "Labels-PDF erstellen ({count} Stk.)",
+      "cut.print.action.both": "2 PDFs erstellen (Plan + {count} Labels)",
+      "cut.pdf.title": "SCHNITTPLAN",
+      "cut.pdf.subtitle": "Guillotine-Optimierung · Säge-Arbeitsmappe",
+      "cut.pdf.cover.params": "Säge-Parameter",
+      "cut.pdf.cover.material": "Material",
+      "cut.pdf.cover.cabinet": "Schrankfilter",
+      "cut.pdf.cover.boardsize": "Rohplatte",
+      "cut.pdf.cover.kerf": "Schnittfuge",
+      "cut.pdf.cover.padding": "Anschnitt (L/R/O/U)",
+      "cut.pdf.cover.grain": "Maserung",
+      "cut.pdf.cover.grain_h": "Horizontal (Länge)",
+      "cut.pdf.cover.grain_v": "Vertikal (Breite)",
+      "cut.pdf.cover.grain_free": "Keine Vorgabe (frei drehbar)",
+      "cut.pdf.cover.boardindex": "Platten-Index / Übersicht",
+      "cut.pdf.cover.legend": "Farblegende",
+      "cut.pdf.cover.unplaceable": "Achtung: {n} Teil(e) überschreiten die nutzbare Plattengröße:",
+      "cut.pdf.cover.alreadycut": "Hinweis: {done} von {total} Teilen sind bereits als zugeschnitten markiert und ausgeblendet.",
+      "cut.pdf.cover.grossarea": "Rohfläche",
+      "cut.pdf.col.board": "Platte",
+      "cut.pdf.col.page": "Seite",
+      "cut.pdf.col.parts": "Teile",
+      "cut.pdf.col.eff": "Ausnutzung",
+      "cut.pdf.col.waste": "Verschnitt",
+      "cut.pdf.col.cabs": "Schränke",
+      "cut.pdf.col.cut": "Schnitt",
+      "cut.pdf.col.edges": "Kanten",
+      "cut.pdf.col.comment": "Kommentar",
+      "cut.pdf.cutlist_title": "Schnittliste",
+      "cut.pdf.cont": "(Forts.)",
+      "cut.pdf.offcut": "Rest",
+      "cut.pdf.strip": "Schnitt",
+      "cut.pdf.page": "Seite",
+      "cut.pdf.generating": "Erstelle Schnittplan-PDF...",
+      "cut.pdf.date": "Datum",
       "dash.edrawings.title": "Interaktives 3D-Modell laden",
       "dash.edrawings.desc": "SolidWorks eDrawing (25MB+)"
     },
@@ -591,6 +639,54 @@
       "cut.zoom.in": "Zoom In",
       "cut.zoom.out": "Zoom Out",
       "cut.zoom.reset": "Reset Zoom",
+      "cut.print.btn": "Print",
+      "cut.print.scope": "Scope",
+      "cut.print.scope.all": "All Boards ({n})",
+      "cut.print.scope.cur": "Board {i} only",
+      "cut.print.sec.plan": "Cutting Plan PDF (A4)",
+      "cut.print.opt.plan": "Cutting Diagrams & Cut Lists",
+      "cut.print.opt.cover": "Cover Sheet & Board Index",
+      "cut.print.opt.index": "Part Indexing (#1, #2…) & Dimensions",
+      "cut.print.sec.labels": "Labels PDF (100×50 mm)",
+      "cut.print.opt.labels": "Production Labels ({count} pcs)",
+      "cut.print.opt.labels_hint": "In saw-cut order (separate PDF)",
+      "cut.print.action.none": "Select an option",
+      "cut.print.action.plan": "Create Cutting Plan PDF ({pages} p.)",
+      "cut.print.action.labels": "Create Labels PDF ({count} pcs)",
+      "cut.print.action.both": "Create 2 PDFs (Plan + {count} Labels)",
+      "cut.pdf.title": "CUTTING PLAN",
+      "cut.pdf.subtitle": "Guillotine Optimization · Saw Workshop Pack",
+      "cut.pdf.cover.params": "Saw Parameters",
+      "cut.pdf.cover.material": "Material",
+      "cut.pdf.cover.cabinet": "Cabinet Filter",
+      "cut.pdf.cover.boardsize": "Raw Board",
+      "cut.pdf.cover.kerf": "Saw Kerf",
+      "cut.pdf.cover.padding": "Trim / Padding (L/R/T/B)",
+      "cut.pdf.cover.grain": "Grain Direction",
+      "cut.pdf.cover.grain_h": "Horizontal (Length)",
+      "cut.pdf.cover.grain_v": "Vertical (Width)",
+      "cut.pdf.cover.grain_free": "No lock (free rotation)",
+      "cut.pdf.cover.boardindex": "Board Index / Overview",
+      "cut.pdf.cover.legend": "Color Legend",
+      "cut.pdf.cover.unplaceable": "Warning: {n} part(s) exceed the usable board size:",
+      "cut.pdf.cover.alreadycut": "Note: {done} of {total} parts are marked as already cut and excluded.",
+      "cut.pdf.cover.grossarea": "Gross Area",
+      "cut.pdf.col.board": "Board",
+      "cut.pdf.col.page": "Page",
+      "cut.pdf.col.parts": "Parts",
+      "cut.pdf.col.eff": "Efficiency",
+      "cut.pdf.col.waste": "Waste",
+      "cut.pdf.col.cabs": "Cabinets",
+      "cut.pdf.col.cut": "Cut",
+      "cut.pdf.col.edges": "Edges",
+      "cut.pdf.col.comment": "Comment",
+      "cut.pdf.cutlist_title": "Cut List",
+      "cut.pdf.cont": "(Cont.)",
+      "cut.pdf.offcut": "Offcut",
+      "cut.pdf.strip": "Cut",
+      "cut.pdf.page": "Page",
+      "cut.pdf.generating": "Generating Cutting Plan PDF...",
+      "cut.pdf.date": "Date",
       "dash.edrawings.title": "Load Interactive 3D Model",
       "dash.edrawings.desc": "SolidWorks eDrawing (25MB+)"
     }
@@ -598,13 +694,73 @@
 
   const fallbackLang = "en";
 
+  function safeGet(key) {
+    try { return localStorage.getItem(key); } catch (e) { return null; }
+  }
+
+  function safeSet(key, val) {
+    try { localStorage.setItem(key, val); } catch (e) { /* ignore SecurityError on file:// */ }
+  }
+
+  function getHashParam(name) {
+    try {
+      const h = window.location.hash;
+      if (!h || h.length < 2) return null;
+      return new URLSearchParams(h.slice(1)).get(name);
+    } catch (e) { return null; }
+  }
+
+  function getBrowserLang() {
+    try {
+      const langs = (navigator.languages && navigator.languages.length)
+        ? navigator.languages
+        : [navigator.language || navigator.userLanguage || ""];
+      for (let i = 0; i < langs.length; i++) {
+        const code = String(langs[i] || "").toLowerCase().slice(0, 2);
+        if (code && dict[code]) return code;
+      }
+    } catch (e) { /* ignore */ }
+    return null;
+  }
+
+  let currentLang = null;
+  (function initLang() {
+    const fromHash = getHashParam("lang");
+    if (fromHash && dict[fromHash]) {
+      currentLang = fromHash;
+      safeSet("avl_lang", fromHash);
+    } else {
+      const fromStorage = safeGet("avl_lang");
+      if (fromStorage && dict[fromStorage]) {
+        currentLang = fromStorage;
+      } else {
+        const browserLang = getBrowserLang();
+        if (browserLang) {
+          currentLang = browserLang;
+        } else if (dict[document.documentElement.lang]) {
+          currentLang = document.documentElement.lang;
+        } else {
+          currentLang = fallbackLang;
+        }
+      }
+    }
+    document.documentElement.lang = currentLang;
+  })();
+
   function getSavedLang() {
-    return localStorage.getItem("avl_lang") || document.documentElement.lang || fallbackLang;
+    if (currentLang && dict[currentLang]) return currentLang;
+    const fromStorage = safeGet("avl_lang");
+    if (fromStorage && dict[fromStorage]) return fromStorage;
+    const browserLang = getBrowserLang();
+    if (browserLang) return browserLang;
+    if (dict[document.documentElement.lang]) return document.documentElement.lang;
+    return fallbackLang;
   }
 
   function setLang(lang) {
     const l = dict[lang] ? lang : fallbackLang;
-    localStorage.setItem("avl_lang", l);
+    currentLang = l;
+    safeSet("avl_lang", l);
     document.documentElement.lang = l;
     translateDOM(); // trigger DOM replacement immediately
     return l;

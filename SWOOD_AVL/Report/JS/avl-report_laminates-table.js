@@ -210,19 +210,22 @@
     let tableRef = null;
 
     // ── Columns ───────────────────────────────────────────────────────────────────
-    function getColumns() {
+    function getColumns(viewSec) {
         let w = {};
-        const tableContainer = document.getElementById("data-table");
+        const root = viewSec || document.getElementById('view-laminates') || document;
+        const tableContainer = root.querySelector("#data-table") || document.getElementById("data-table");
         if (tableContainer && tableContainer.dataset.colWidths) {
             try { w = JSON.parse(tableContainer.dataset.colWidths); } catch (e) {}
         }
 
         const t = (...args) => window.AVL_LANG ? window.AVL_LANG.t(...args) : args[0];
+        const fmtDim = (v) => (window.AVL_UNITS && v && v !== '-' && v !== '—') ? window.AVL_UNITS.formatDim(v) : (v || '');
         
         return [
             // ── Checkbox ──────────────────────────────────────────────────────
             {
                 title: '',
+                titleDownload: 'Status',
                 field: 'done',
                 width: 38,
                 minWidth: 38,
@@ -302,6 +305,12 @@
                             <div style="font-size:0.82em;color:var(--color-text-placeholder);">${d.FILENAME}</div>`;
                 }
             },
+            {
+                title: t('th.panelid'),
+                field: 'FILENAME',
+                visible: false,
+                download: true
+            },
 
             // ── Qty ──────────────────────────────────────────────────────────
             {
@@ -327,6 +336,11 @@
                         <div class="lam-top-row"><span class="lam-label">${topLabel}</span> ${d.LAM_TOP_MAT}</div>
                         <div class="lam-bot-row"><span class="lam-label">${botLabel}</span> ${d.LAM_BOT_MAT}</div>
                     `;
+                },
+                accessorDownload: function (v, d) {
+                    const topLabel = window.AVL_LANG ? t('ui.lam.o') : 'Top';
+                    const botLabel = window.AVL_LANG ? t('ui.lam.u') : 'Bottom';
+                    return `${topLabel}: ${d.LAM_TOP_MAT} | ${botLabel}: ${d.LAM_BOT_MAT}`;
                 }
             },
 
@@ -345,6 +359,11 @@
                         <div class="lam-top-row">${topL}</div>
                         <div class="lam-bot-row">${botL}</div>
                     `;
+                },
+                accessorDownload: function (v, d) {
+                    const topLabel = window.AVL_LANG ? t('ui.lam.o') : 'Top';
+                    const botLabel = window.AVL_LANG ? t('ui.lam.u') : 'Bottom';
+                    return `${topLabel}: ${fmtDim(d.LAM_TOP_L)} | ${botLabel}: ${fmtDim(d.LAM_BOT_L)}`;
                 }
             },
 
@@ -363,6 +382,11 @@
                         <div class="lam-top-row">${topW}</div>
                         <div class="lam-bot-row">${botW}</div>
                     `;
+                },
+                accessorDownload: function (v, d) {
+                    const topLabel = window.AVL_LANG ? t('ui.lam.o') : 'Top';
+                    const botLabel = window.AVL_LANG ? t('ui.lam.u') : 'Bottom';
+                    return `${topLabel}: ${fmtDim(d.LAM_TOP_W)} | ${botLabel}: ${fmtDim(d.LAM_BOT_W)}`;
                 }
             },
 
@@ -385,6 +409,11 @@
                             ${botSvg}
                         </div>
                     `;
+                },
+                accessorDownload: function (v, d) {
+                    const topLabel = window.AVL_LANG ? t('ui.lam.o') : 'Top';
+                    const botLabel = window.AVL_LANG ? t('ui.lam.u') : 'Bottom';
+                    return `${topLabel}: ${d.LAM_TOP_GRAIN} | ${botLabel}: ${d.LAM_BOT_GRAIN}`;
                 }
             },
 
@@ -409,6 +438,13 @@
                     if (!stl || !stw || stl === '—' || stw === '—') return cell.getValue() || '—';
                     const fmt = (v) => (window.AVL_UNITS ? window.AVL_UNITS.formatDim(v) : v);
                     return `${fmt(stl)} × ${fmt(stw)}`;
+                },
+                accessorDownload: function (v, data) {
+                    const p = data._partData || {};
+                    const stl = p.PAN_STL;
+                    const stw = p.PAN_STW;
+                    if (!stl || !stw || stl === '—' || stw === '—') return v || '—';
+                    return `${fmtDim(stl)} × ${fmtDim(stw)}`;
                 }
             },
 
@@ -422,6 +458,10 @@
                     const val = cell.getValue();
                     if (!val || val === '—') return '—';
                     return window.AVL_UNITS ? window.AVL_UNITS.formatDim(val) : val;
+                },
+                accessorDownload: function (val) {
+                    if (!val || val === '—') return '—';
+                    return fmtDim(val);
                 }
             },
 
@@ -442,6 +482,15 @@
                     const fmt = (v) => (window.AVL_UNITS ? window.AVL_UNITS.formatDim(v) : v);
                     if (t) return `${fmt(l)} × ${fmt(w)} × ${fmt(t)}`;
                     return `${fmt(l)} × ${fmt(w)}`;
+                },
+                accessorDownload: function (v, data) {
+                    const p = data._partData || {};
+                    const l = p.PAN_LWEB || p.BP_L;
+                    const w = p.PAN_WWEB || p.BP_W;
+                    const th = p.PAN_TWL || p.BP_T;
+                    if (!l || !w) return v || '—';
+                    if (th) return `${fmtDim(l)} × ${fmtDim(w)} × ${fmtDim(th)}`;
+                    return `${fmtDim(l)} × ${fmtDim(w)}`;
                 }
             },
 
@@ -510,7 +559,7 @@
                 { column: "SNR_CAB", dir: "asc" }
             ],
             columnDefaults: { tooltip: true },
-            columns: getColumns(),
+            columns: getColumns(viewSec),
             rowFormatter: function (row) {
                 if (row.getData().done) applyRowClass(row, true);
             }
@@ -590,7 +639,7 @@
 
         // Lang reload
         window.addEventListener('avl:langChanged', () => {
-            tableRef.setColumns(getColumns());
+            tableRef.setColumns(getColumns(viewSec));
             updateCount();
         });
         tableRef.on('tableBuilt', updateCount);
@@ -613,7 +662,7 @@
         // Group By
         const groupBySelect = viewSec.querySelector('#group-by') || document.getElementById('group-by');
         if (groupBySelect) {
-            groupBySelect.addEventListener('change', e => tableRef.setGroupBy(e.target.value));
+            groupBySelect.addEventListener('change', e => tableRef.setGroupBy(e.target.value || false));
         }
 
         // Export dropdown
@@ -629,13 +678,28 @@
                 exportBtn.classList.toggle('active');
             });
 
+            document.addEventListener('click', function (e) {
+                if (!exportMenu.contains(e.target) && !exportBtn.contains(e.target)) {
+                    exportMenu.classList.remove('show');
+                    exportBtn.classList.remove('active');
+                }
+            });
+
             if (exportCsv) {
-                exportCsv.addEventListener('click', () =>
-                    tableRef.download('csv', 'Laminates.csv', { delimiter: window.AVL_CSV ? window.AVL_CSV.getDelimiter() : ';' }));
+                exportCsv.addEventListener('click', () => {
+                    if (window.AVL_CSV) window.AVL_CSV.exportTabulator(tableRef, 'Laminates.csv');
+                    else tableRef.download('csv', 'Laminates.csv', { delimiter: ';' });
+                    exportMenu.classList.remove('show');
+                    exportBtn.classList.remove('active');
+                });
             }
             if (exportXlsx) {
-                exportXlsx.addEventListener('click', () =>
-                    tableRef.download('xlsx', 'Laminates.xlsx', { sheetName: 'Laminates' }));
+                exportXlsx.addEventListener('click', () => {
+                    if (window.AVL_CSV) window.AVL_CSV.exportTabulatorXLSX(tableRef, 'Laminates.xlsx', { sheetName: 'Laminates' });
+                    else tableRef.download('xlsx', 'Laminates.xlsx', { sheetName: 'Laminates' });
+                    exportMenu.classList.remove('show');
+                    exportBtn.classList.remove('active');
+                });
             }
         }
 

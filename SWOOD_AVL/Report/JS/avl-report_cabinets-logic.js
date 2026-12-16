@@ -14,15 +14,18 @@ function _cabDot(color, size) {
 }
 
 document.addEventListener("DOMContentLoaded", () => {
+    const secEl = document.getElementById('view-cabinets') || document;
+    const getEl = (id) => secEl.querySelector('#' + id) || document.getElementById(id);
+
     // 1. Populate Footer Metadata
     const proj = (typeof reportData !== 'undefined' && reportData) ? reportData.Project : null;
     if (proj) {
-        if (document.getElementById('foot-cus')) document.getElementById('foot-cus').innerText = proj.CUS_NAME || '';
-        if (document.getElementById('foot-projnr')) document.getElementById('foot-projnr').innerText = proj.PRJ_NR || '';
-        if (document.getElementById('foot-eng')) document.getElementById('foot-eng').innerText = proj.ENGINEER || '';
-        if (document.getElementById('foot-projname')) document.getElementById('foot-projname').innerText = proj.PRJ_NAME || '';
-        if (document.getElementById('foot-projpos')) document.getElementById('foot-projpos').innerText = proj.PRJ_POSITION || '';
-        if (document.getElementById('foot-report')) document.getElementById('foot-report').innerText = (proj.REPORT_TYPE || '') + " | " + (proj.REPORT_VERSION || '');
+        if (getEl('foot-cus')) getEl('foot-cus').innerText = proj.CUS_NAME || '';
+        if (getEl('foot-projnr')) getEl('foot-projnr').innerText = proj.PRJ_NR || '';
+        if (getEl('foot-eng')) getEl('foot-eng').innerText = proj.ENGINEER || '';
+        if (getEl('foot-projname')) getEl('foot-projname').innerText = proj.PRJ_NAME || '';
+        if (getEl('foot-projpos')) getEl('foot-projpos').innerText = proj.PRJ_POSITION || '';
+        if (getEl('foot-report')) getEl('foot-report').innerText = (proj.REPORT_TYPE || '') + " | " + (proj.REPORT_VERSION || '');
     }
 
     // 2. Prepare Data
@@ -84,7 +87,7 @@ document.addEventListener("DOMContentLoaded", () => {
     let currentCabinetData = null; // Track current cabinet for default details
 
     const updateMasterCount = () => {
-        const d = document.getElementById('item-count-display');
+        const d = getEl('item-count-display');
         if (d) {
             const c = cabinetsTable ? cabinetsTable.getData("active").length : cabinetsData.length;
             d.innerHTML = window.AVL_LANG && window.AVL_LANG.t ? window.AVL_LANG.t("ui.totalitems", {count: c}) : `Total: ${c} items`;
@@ -94,7 +97,7 @@ document.addEventListener("DOMContentLoaded", () => {
     // 3. Initialize Cabinets Base Table
     const getCabinetColumns = () => {
         let w = {};
-        const el = document.getElementById("cabinets-table");
+        const el = getEl("cabinets-table");
         if (el && el.dataset.colWidths) { try { w = JSON.parse(el.dataset.colWidths); } catch(e) {} }
         
         const imgPath = window.AVL_OFFLINE_MODE ? '_SOURCE/IMG/Cabs/' : '../IMG/Cabs/';
@@ -145,14 +148,14 @@ document.addEventListener("DOMContentLoaded", () => {
     ];
     };
 
-    const cabContainer = document.getElementById("cabinets-table");
+    const cabContainer = getEl("cabinets-table");
     if (cabContainer) {
         if (typeof Tabulator !== 'undefined' && Tabulator.findTable) {
-            const existing = Tabulator.findTable("#cabinets-table");
+            const existing = Tabulator.findTable(cabContainer);
             if (existing && existing.length > 0) existing[0].destroy();
         }
 
-        cabinetsTable = new Tabulator("#cabinets-table", {
+        cabinetsTable = new Tabulator(cabContainer, {
             data: cabinetsData,
             layout: "fitColumns",
             responsiveLayout: "collapse",
@@ -163,18 +166,13 @@ document.addEventListener("DOMContentLoaded", () => {
             columns: getCabinetColumns()
         });
 
-        window.addEventListener("avl:langChanged", () => {
-            if (cabinetsTable) cabinetsTable.setColumns(getCabinetColumns());
-            updateMasterCount();
-        });
-
         cabinetsTable.on("tableBuilt", updateMasterCount);
         cabinetsTable.on("dataLoaded", updateMasterCount);
         cabinetsTable.on("dataFiltered", updateMasterCount);
     }
 
     // 4. Search Filter
-    const searchInput = document.getElementById("global-search");
+    const searchInput = getEl("global-search");
     if (searchInput && cabinetsTable) {
         searchInput.addEventListener("input", function () {
             const val = this.value;
@@ -190,20 +188,51 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     // 5. Master/Detail Logic (Scoped to view-cabinets container to prevent offline ID collision)
-    const secEl = document.getElementById('view-cabinets') || document;
     let componentsTable = null;
     let isSyncing = false; // Flag to prevent recursion
-    const masterView = secEl.querySelector('#master-view') || document.getElementById('master-view');
-    const detailView = secEl.querySelector('#detail-view') || document.getElementById('detail-view');
-    const closeBtn = secEl.querySelector('#close-detail-btn') || document.getElementById('close-detail-btn');
-    const thumbImg = secEl.querySelector('#thumb-img') || secEl.querySelector('#detail-thumbnail-img') || document.getElementById('thumb-img');
+    const masterView = getEl('master-view');
+    const detailView = getEl('detail-view');
+    const closeBtn = getEl('close-detail-btn');
+    const thumbImg = secEl.querySelector('#thumb-img') || secEl.querySelector('#detail-thumbnail-img') || getEl('thumb-img');
+    const detailGroupSelect = getEl('detail-group-by');
+    const detailSearchInput = getEl('detail-global-search');
+    const exportDetailBtn = getEl('export-detail-btn');
+    const exportDetailMenu = getEl('export-detail-menu');
+    const exportDetailCsv = getEl('export-detail-csv');
+    const exportDetailXlsx = getEl('export-detail-xlsx');
+    let currentDetailGroupBy = detailGroupSelect ? detailGroupSelect.value : 'typeSort';
+
+    const formatDetailGroupLabel = (value) => {
+        if (currentDetailGroupBy === 'typeSort') {
+            const typeMap = { 1: "INTERNALPRODUCTION", 2: "EXTERNALPRODUCTION", 3: "FITTING" };
+            const typeKey = typeMap[value] || value;
+            return window.AVL_LANG && window.AVL_LANG.t ? window.AVL_LANG.t("type." + typeKey) : String(typeKey);
+        }
+        return (value === null || value === undefined || value === '') ? '—' : String(value);
+    };
+
+    const getDetailGroupByArg = (fieldVal) => {
+        if (!fieldVal) return false;
+        if (fieldVal === 'typeSort') return (data) => data.typeSort;
+        return fieldVal;
+    };
+
+    const updateDetailCount = (filteredRows) => {
+        const d = getEl('detail-item-count-display');
+        if (d) {
+            const c = Array.isArray(filteredRows)
+                ? filteredRows.length
+                : (componentsTable ? componentsTable.getData("active").length : 0);
+            d.innerHTML = window.AVL_LANG && window.AVL_LANG.t ? window.AVL_LANG.t("ui.totalitems", {count: c}) : `Total: ${c} items`;
+        }
+    };
 
     // Panel Details Logic (Supports Cabinet & Component views)
     const updatePanelDetails = (data) => {
-        const cabGroup = document.getElementById('cabinet-info-group');
-        const compGroup = document.getElementById('component-info-group') || document.getElementById('panel-info-group');
-        const fitGroup = document.getElementById('fitting-info-group');
-        const header = document.getElementById('details-header');
+        const cabGroup = getEl('cabinet-info-group');
+        const compGroup = getEl('component-info-group') || getEl('panel-info-group');
+        const fitGroup = getEl('fitting-info-group');
+        const header = getEl('details-header');
         if (!cabGroup || !compGroup || !header) return;
 
         const t = (...args) => window.AVL_LANG && window.AVL_LANG.t ? window.AVL_LANG.t(...args) : args[0];
@@ -217,11 +246,11 @@ document.addEventListener("DOMContentLoaded", () => {
             // SHOW CABINET INFO (Nothing selected in components table)
             header.innerText = t("ui.cabinfo") || "Cabinet Info";
             if (currentCabinetData) {
-                if (document.getElementById('cab-detail-snr')) document.getElementById('cab-detail-snr').innerText = currentCabinetData.SNR_CAB || '-';
-                if (document.getElementById('cab-detail-desc')) document.getElementById('cab-detail-desc').innerText = currentCabinetData.DESCRIPTION_CAB || '-';
-                if (document.getElementById('cab-detail-qty')) document.getElementById('cab-detail-qty').innerText = currentCabinetData.QTY || '-';
-                if (document.getElementById('cab-detail-file')) document.getElementById('cab-detail-file').innerText = currentCabinetData.FILENAME || '-';
-                if (document.getElementById('cab-detail-comment')) document.getElementById('cab-detail-comment').innerText = currentCabinetData.COMMENT_CAB || '-';
+                if (getEl('cab-detail-snr')) getEl('cab-detail-snr').innerText = currentCabinetData.SNR_CAB || '-';
+                if (getEl('cab-detail-desc')) getEl('cab-detail-desc').innerText = currentCabinetData.DESCRIPTION_CAB || '-';
+                if (getEl('cab-detail-qty')) getEl('cab-detail-qty').innerText = currentCabinetData.QTY || '-';
+                if (getEl('cab-detail-file')) getEl('cab-detail-file').innerText = currentCabinetData.FILENAME || '-';
+                if (getEl('cab-detail-comment')) getEl('cab-detail-comment').innerText = currentCabinetData.COMMENT_CAB || '-';
             }
             cabGroup.style.display = 'flex';
             if (thumbImg) thumbImg.src = window.AVL_OFFLINE_MODE ? `_SOURCE/IMG/Cabs/${currentCabinetData ? currentCabinetData.FILENAME : ''}_CAB.jpg` : `../IMG/Cabs/${currentCabinetData ? currentCabinetData.FILENAME : ''}_CAB.jpg`;
@@ -230,9 +259,9 @@ document.addEventListener("DOMContentLoaded", () => {
 
         // SHOW COMPONENT INFO (Component selected)
         header.innerText = t("ui.partinfo") || "Part Info";
-        if (document.getElementById('panel-detail-mat')) document.getElementById('panel-detail-mat').innerText = data.PAN_MATREF || '-';
-        if (document.getElementById('panel-detail-grain')) document.getElementById('panel-detail-grain').innerText = data.PAN_GRAIN || '-';
-        if (document.getElementById('panel-detail-edges')) document.getElementById('panel-detail-edges').innerText = data.PAN_EBCOUNT || '-';
+        if (getEl('panel-detail-mat')) getEl('panel-detail-mat').innerText = data.PAN_MATREF || '-';
+        if (getEl('panel-detail-grain')) getEl('panel-detail-grain').innerText = data.PAN_GRAIN || '-';
+        if (getEl('panel-detail-edges')) getEl('panel-detail-edges').innerText = data.PAN_EBCOUNT || '-';
 
         compGroup.style.display = 'flex';
         const imgFolder = window.AVL_OFFLINE_MODE ? '_SOURCE/IMG/' : '../IMG/';
@@ -242,12 +271,92 @@ document.addEventListener("DOMContentLoaded", () => {
         }
     };
 
+    const getComponentColumns = () => {
+        let w = {};
+        const el = getEl("detail-components-table");
+        if (el && el.dataset.colWidths) { try { w = JSON.parse(el.dataset.colWidths); } catch(e) {} }
+        const t = (...args) => window.AVL_LANG && window.AVL_LANG.t ? window.AVL_LANG.t(...args) : args[0];
+        const fmtDimDownload = (v) => (v !== '' && v != null) ? (window.AVL_UNITS ? window.AVL_UNITS.formatDim(v) : v) : '';
+
+        return [
+            {
+                title: t("th.desc"),
+                titleDownload: t("th.desc"),
+                field: "DESCRIPTION",
+                width: w["DESCRIPTION"] || undefined,
+                formatter: (cell) => {
+                    const row = cell.getRow().getData();
+                    return `<strong>${row.DESCRIPTION || ''}</strong><br/><span class="component-filename" style="font-size: 0.85em;">${row.FILENAME || ''}</span>`;
+                }
+            },
+            { title: t("th.panelid"), field: "FILENAME", visible: false, download: true },
+            { title: t("th.quantity"), field: "QTY", width: w["QTY"] || 60, hozAlign: "center", sorter: "number" },
+            { title: t("th.matref"), field: "PAN_MATREF", width: w["PAN_MATREF"] || 120 },
+            {
+                title: t("th.length"),
+                field: "PAN_LWEB",
+                width: w["PAN_LWEB"] || 80,
+                hozAlign: "center",
+                sorter: "number",
+                formatter: (cell) => {
+                    const data = cell.getRow().getData();
+                    const val = data.PAN_LWEB || "";
+                    const raw = data.PAN_STL || "";
+                    const fmtVal = (window.AVL_UNITS && val !== '') ? window.AVL_UNITS.formatDim(val) : val;
+                    const fmtRaw = (window.AVL_UNITS && raw !== '') ? window.AVL_UNITS.formatDim(raw) : raw;
+                    if (!raw || raw === val) return fmtVal;
+                    return `<span>${fmtVal}</span><div style="margin-top: 4px;"><span class="raw-dimension" style="font-size: 0.85em;">${fmtRaw}</span></div>`;
+                },
+                accessorDownload: fmtDimDownload
+            },
+            { title: t("th.rawlength"), field: "PAN_STL", visible: false, download: true, accessorDownload: fmtDimDownload },
+            {
+                title: t("th.width"),
+                field: "PAN_WWEB",
+                width: w["PAN_WWEB"] || 80,
+                hozAlign: "center",
+                sorter: "number",
+                formatter: (cell) => {
+                    const data = cell.getRow().getData();
+                    const val = data.PAN_WWEB || "";
+                    const raw = data.PAN_STW || "";
+                    const fmtVal = (window.AVL_UNITS && val !== '') ? window.AVL_UNITS.formatDim(val) : val;
+                    const fmtRaw = (window.AVL_UNITS && raw !== '') ? window.AVL_UNITS.formatDim(raw) : raw;
+                    if (!raw || raw === val) return fmtVal;
+                    return `<span>${fmtVal}</span><div style="margin-top: 4px;"><span class="raw-dimension" style="font-size: 0.85em;">${fmtRaw}</span></div>`;
+                },
+                accessorDownload: fmtDimDownload
+            },
+            { title: t("th.rawwidth"), field: "PAN_STW", visible: false, download: true, accessorDownload: fmtDimDownload },
+            {
+                title: t("th.thickness"),
+                field: "PAN_TWL",
+                width: w["PAN_TWL"] || 70,
+                hozAlign: "center",
+                sorter: "number",
+                formatter: (cell) => {
+                    const data = cell.getRow().getData();
+                    const val = data.PAN_TWL || "";
+                    const raw = data.PAN_STT || "";
+                    const fmtVal = (window.AVL_UNITS && val !== '') ? window.AVL_UNITS.formatDim(val) : val;
+                    const fmtRaw = (window.AVL_UNITS && raw !== '') ? window.AVL_UNITS.formatDim(raw) : raw;
+                    if (!raw || raw === val) return fmtVal;
+                    return `<span>${fmtVal}</span><div style="margin-top: 4px;"><span class="raw-dimension" style="font-size: 0.85em;">${fmtRaw}</span></div>`;
+                },
+                accessorDownload: fmtDimDownload
+            },
+            { title: t("th.rawthickness"), field: "PAN_STT", visible: false, download: true, accessorDownload: fmtDimDownload }
+        ];
+    };
+
     const openDetail = (cabData) => {
         currentCabinetData = cabData;
         if (masterView) masterView.style.display = 'none';
         if (detailView) detailView.style.display = 'flex';
+        if (detailSearchInput) detailSearchInput.value = '';
+        currentDetailGroupBy = detailGroupSelect ? detailGroupSelect.value : 'typeSort';
 
-        const titleEl = document.getElementById('detail-title');
+        const titleEl = getEl('detail-title');
         if (titleEl) {
             const snr = cabData.SNR_CAB || '';
             const desc = cabData.DESCRIPTION_CAB || '';
@@ -301,91 +410,27 @@ document.addEventListener("DOMContentLoaded", () => {
             });
         });
 
-        const getComponentColumns = () => {
-            let w = {};
-            const el = document.getElementById("detail-components-table");
-            if (el && el.dataset.colWidths) { try { w = JSON.parse(el.dataset.colWidths); } catch(e) {} }
-            const t = (...args) => window.AVL_LANG && window.AVL_LANG.t ? window.AVL_LANG.t(...args) : args[0];
-
-            return [
-                {
-                    title: t("th.desc"),
-                    field: "DESCRIPTION",
-                    width: w["DESCRIPTION"] || undefined,
-                    formatter: (cell) => {
-                        const row = cell.getRow().getData();
-                        return `<strong>${row.DESCRIPTION || ''}</strong><br/><span class="component-filename" style="font-size: 0.85em;">${row.FILENAME || ''}</span>`;
-                    }
-                },
-                { title: t("th.quantity"), field: "QTY", width: w["QTY"] || 60, hozAlign: "center" },
-                { title: t("th.matref"), field: "PAN_MATREF", width: w["PAN_MATREF"] || 120 },
-                {
-                    title: t("th.length"),
-                    field: "PAN_LWEB",
-                    width: w["PAN_LWEB"] || 80,
-                    hozAlign: "center",
-                    formatter: (cell) => {
-                        const data = cell.getRow().getData();
-                        const val = data.PAN_LWEB || "";
-                        const raw = data.PAN_STL || "";
-                        const fmtVal = (window.AVL_UNITS && val !== '') ? window.AVL_UNITS.formatDim(val) : val;
-                        const fmtRaw = (window.AVL_UNITS && raw !== '') ? window.AVL_UNITS.formatDim(raw) : raw;
-                        if (!raw || raw === val) return fmtVal;
-                        return `<span>${fmtVal}</span><div style="margin-top: 4px;"><span class="raw-dimension" style="font-size: 0.85em;">${fmtRaw}</span></div>`;
-                    }
-                },
-                {
-                    title: t("th.width"),
-                    field: "PAN_WWEB",
-                    width: w["PAN_WWEB"] || 80,
-                    hozAlign: "center",
-                    formatter: (cell) => {
-                        const data = cell.getRow().getData();
-                        const val = data.PAN_WWEB || "";
-                        const raw = data.PAN_STW || "";
-                        const fmtVal = (window.AVL_UNITS && val !== '') ? window.AVL_UNITS.formatDim(val) : val;
-                        const fmtRaw = (window.AVL_UNITS && raw !== '') ? window.AVL_UNITS.formatDim(raw) : raw;
-                        if (!raw || raw === val) return fmtVal;
-                        return `<span>${fmtVal}</span><div style="margin-top: 4px;"><span class="raw-dimension" style="font-size: 0.85em;">${fmtRaw}</span></div>`;
-                    }
-                },
-                {
-                    title: t("th.thickness"),
-                    field: "PAN_TWL",
-                    width: w["PAN_TWL"] || 70,
-                    hozAlign: "center",
-                    formatter: (cell) => {
-                        const data = cell.getRow().getData();
-                        const val = data.PAN_TWL || "";
-                        const raw = data.PAN_STT || "";
-                        const fmtVal = (window.AVL_UNITS && val !== '') ? window.AVL_UNITS.formatDim(val) : val;
-                        const fmtRaw = (window.AVL_UNITS && raw !== '') ? window.AVL_UNITS.formatDim(raw) : raw;
-                        if (!raw || raw === val) return fmtVal;
-                        return `<span>${fmtVal}</span><div style="margin-top: 4px;"><span class="raw-dimension" style="font-size: 0.85em;">${fmtRaw}</span></div>`;
-                    }
-                }
-            ];
-        };
-
-        const compContainer = document.getElementById("detail-components-table");
+        const compContainer = getEl("detail-components-table");
         if (compContainer) {
             if (typeof Tabulator !== 'undefined' && Tabulator.findTable) {
-                const existingComp = Tabulator.findTable("#detail-components-table");
+                const existingComp = Tabulator.findTable(compContainer);
                 if (existingComp && existingComp.length > 0) existingComp[0].destroy();
             }
 
-            componentsTable = new Tabulator("#detail-components-table", {
+            componentsTable = new Tabulator(compContainer, {
                 data: allComp,
                 layout: "fitColumns",
-                groupBy: (data) => data.typeSort,
-                groupHeader: (value) => {
-                    const typeMap = { 1: "INTERNALPRODUCTION", 2: "EXTERNALPRODUCTION", 3: "FITTING" };
-                    const typeKey = typeMap[value] || value;
-                    return window.AVL_LANG && window.AVL_LANG.t ? window.AVL_LANG.t("type." + typeKey) : typeKey;
+                groupBy: getDetailGroupByArg(currentDetailGroupBy),
+                groupHeader: (value, count) => {
+                    return `${formatDetailGroupLabel(value)} <span>(${count})</span>`;
                 },
                 selectableRows: 1,
                 columns: getComponentColumns()
             });
+
+            componentsTable.on("tableBuilt", () => updateDetailCount());
+            componentsTable.on("dataLoaded", () => updateDetailCount());
+            componentsTable.on("dataFiltered", (filters, rows) => updateDetailCount(rows));
 
             componentsTable.on("rowSelectionChanged", (data, rows) => {
                 if (isSyncing) return;
@@ -400,8 +445,100 @@ document.addEventListener("DOMContentLoaded", () => {
                 }
                 isSyncing = false;
             });
+
+            updateDetailCount();
         }
     };
+
+    if (detailGroupSelect) {
+        detailGroupSelect.addEventListener("change", (e) => {
+            currentDetailGroupBy = e.target.value;
+            if (componentsTable) {
+                componentsTable.setGroupBy(getDetailGroupByArg(currentDetailGroupBy));
+            }
+        });
+    }
+
+    if (detailSearchInput) {
+        detailSearchInput.addEventListener("input", (e) => {
+            if (!componentsTable) return;
+            const val = e.target.value.toLowerCase();
+            componentsTable.setFilter((data) => {
+                return ['DESCRIPTION', 'FILENAME', 'PAN_MATREF', 'PAN_LWEB', 'PAN_WWEB', 'PAN_TWL', 'SUPPLIER', 'SUPPLIERCODE', 'COMMENT']
+                    .some(k => String(data[k] || '').toLowerCase().includes(val));
+            });
+        });
+    }
+
+    const getDetailExportBaseName = () => {
+        const snr = currentCabinetData && currentCabinetData.SNR_CAB ? String(currentCabinetData.SNR_CAB).trim() : '';
+        const desc = currentCabinetData && currentCabinetData.DESCRIPTION_CAB ? String(currentCabinetData.DESCRIPTION_CAB).trim() : 'Cabinet';
+        const safe = [snr, desc].filter(Boolean).join('_').replace(/[/\\?%*:|"<>]/g, '_');
+        return `${safe || 'Cabinet'}_Components`;
+    };
+
+    if (exportDetailBtn && exportDetailMenu) {
+        exportDetailBtn.addEventListener("click", (e) => {
+            e.stopPropagation();
+            exportDetailMenu.classList.toggle("show");
+            exportDetailBtn.classList.toggle("active");
+        });
+
+        document.addEventListener("click", (e) => {
+            if (!exportDetailMenu.contains(e.target) && !exportDetailBtn.contains(e.target)) {
+                exportDetailMenu.classList.remove("show");
+                exportDetailBtn.classList.remove("active");
+            }
+        });
+
+        if (exportDetailCsv) {
+            exportDetailCsv.addEventListener("click", () => {
+                if (componentsTable) {
+                    const fmtGroup = (key, count) => `${formatDetailGroupLabel(key)} (${count})`;
+                    if (window.AVL_CSV) {
+                        window.AVL_CSV.exportTabulator(componentsTable, `${getDetailExportBaseName()}.csv`, { formatGroupHeader: fmtGroup });
+                    } else {
+                        componentsTable.download("csv", `${getDetailExportBaseName()}.csv`, { delimiter: ";" });
+                    }
+                }
+                exportDetailMenu.classList.remove("show");
+                exportDetailBtn.classList.remove("active");
+            });
+        }
+
+        if (exportDetailXlsx) {
+            exportDetailXlsx.addEventListener("click", () => {
+                if (componentsTable) {
+                    const fmtGroup = (key, count) => `${formatDetailGroupLabel(key)} (${count})`;
+                    if (window.AVL_CSV) {
+                        window.AVL_CSV.exportTabulatorXLSX(componentsTable, `${getDetailExportBaseName()}.xlsx`, { sheetName: "Components", formatGroupHeader: fmtGroup });
+                    } else {
+                        componentsTable.download("xlsx", `${getDetailExportBaseName()}.xlsx`, { sheetName: "Components" });
+                    }
+                }
+                exportDetailMenu.classList.remove("show");
+                exportDetailBtn.classList.remove("active");
+            });
+        }
+    }
+
+    window.addEventListener("avl:langChanged", () => {
+        if (cabinetsTable) cabinetsTable.setColumns(getCabinetColumns());
+        updateMasterCount();
+        if (componentsTable) {
+            componentsTable.setColumns(getComponentColumns());
+            if (currentDetailGroupBy === 'typeSort') {
+                componentsTable.setGroupBy(getDetailGroupByArg('typeSort'));
+            }
+            updateDetailCount();
+        }
+    });
+
+    window.addEventListener("avl:unitChanged", () => {
+        if (componentsTable) {
+            componentsTable.setColumns(getComponentColumns());
+        }
+    });
 
     if (cabinetsTable) {
         cabinetsTable.on("rowClick", (e, row) => {

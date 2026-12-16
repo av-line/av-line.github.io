@@ -17,6 +17,7 @@ const jsFiles = [
     'avl-report_cabinets-logic.js',
     'avl-report_bigparts-logic.js',
     'avl-report_laminates-table.js',
+    'avl-report_cutting-pdf.js',
     'avl-report_cutting.js',
     'avl-report_programs-table.js',
     'avl-report_fitting-tables.js',

@@ -153,6 +153,12 @@ document.addEventListener("DOMContentLoaded", () => {
                 }
             },
             {
+                title: window.AVL_LANG.t("th.panelid"),
+                field: "FILENAME",
+                visible: false,
+                download: true
+            },
+            {
                 title: window.AVL_LANG.t("th.quantity"),
                 field: "QTY",
                 sorter: "number",
@@ -177,10 +183,25 @@ document.addEventListener("DOMContentLoaded", () => {
         ];
     }
 
+    function makeSearchFilter(val) {
+        return data => {
+            return String(data.DESCRIPTION || "").toLowerCase().includes(val) ||
+                   String(data.FILENAME || "").toLowerCase().includes(val) ||
+                   String(data.SNR_CAB || "").toLowerCase().includes(val) ||
+                   String(data.SNR_CABList || "").toLowerCase().includes(val) ||
+                   String(data.COMMENT || "").toLowerCase().includes(val);
+        };
+    }
+
     function renderTable() {
         const data = getTableData();
         const groupSelect = viewSec.querySelector('#group-by') || document.getElementById("group-by");
         const initialGroup = groupSelect ? groupSelect.value : false;
+        const searchEl = viewSec.querySelector('#global-search') || document.getElementById("global-search");
+        const searchVal = searchEl ? searchEl.value.toLowerCase() : '';
+        const prevSorters = (purchaseTable && typeof purchaseTable.getSorters === 'function')
+            ? purchaseTable.getSorters().map(s => ({ column: s.field, dir: s.dir }))
+            : null;
         
         if (typeof Tabulator !== 'undefined' && Tabulator.findTable) {
             const existing = Tabulator.findTable(tableEl);
@@ -194,7 +215,7 @@ document.addEventListener("DOMContentLoaded", () => {
             rowHeight: 62,
             responsiveLayout: "collapse",
             groupBy: initialGroup || false,
-            initialSort: [
+            initialSort: (prevSorters && prevSorters.length) ? prevSorters : [
                 { column: "SNR_CABList", dir: "asc" },
                 { column: "SNR_CAB", dir: "asc" }
             ],
@@ -202,6 +223,7 @@ document.addEventListener("DOMContentLoaded", () => {
             columns: getColumns()
         });
 
+        if (searchVal) purchaseTable.setFilter(makeSearchFilter(searchVal));
         purchaseTable.on("tableBuilt", updateItemCount);
         purchaseTable.on("dataLoaded", updateItemCount);
         purchaseTable.on("dataFiltered", updateItemCount);
@@ -228,13 +250,7 @@ document.addEventListener("DOMContentLoaded", () => {
         searchInput.addEventListener("input", e => {
             const val = e.target.value.toLowerCase();
             if (purchaseTable) {
-                purchaseTable.setFilter(data => {
-                    return String(data.DESCRIPTION || "").toLowerCase().includes(val) ||
-                           String(data.FILENAME || "").toLowerCase().includes(val) ||
-                           String(data.SNR_CAB || "").toLowerCase().includes(val) ||
-                           String(data.SNR_CABList || "").toLowerCase().includes(val) ||
-                           String(data.COMMENT || "").toLowerCase().includes(val);
-                });
+                purchaseTable.setFilter(makeSearchFilter(val));
             }
         });
     }
@@ -259,8 +275,8 @@ document.addEventListener("DOMContentLoaded", () => {
             exportBtn.classList.toggle("active");
         });
 
-        document.addEventListener("click", () => {
-            if (exportMenu.classList.contains("show")) {
+        document.addEventListener("click", e => {
+            if (!exportMenu.contains(e.target) && !exportBtn.contains(e.target)) {
                 exportMenu.classList.remove("show");
                 exportBtn.classList.remove("active");
             }
@@ -268,13 +284,23 @@ document.addEventListener("DOMContentLoaded", () => {
 
         if (exportCsv) {
             exportCsv.addEventListener("click", () => {
-                if (purchaseTable) purchaseTable.download("csv", "Purchase_Report.csv", {delimiter: window.AVL_CSV ? window.AVL_CSV.getDelimiter() : ";"});
+                if (purchaseTable) {
+                    if (window.AVL_CSV) window.AVL_CSV.exportTabulator(purchaseTable, "Purchase_Report.csv");
+                    else purchaseTable.download("csv", "Purchase_Report.csv", { delimiter: ";" });
+                }
+                exportMenu.classList.remove("show");
+                exportBtn.classList.remove("active");
             });
         }
 
         if (exportXlsx) {
             exportXlsx.addEventListener("click", () => {
-                if (purchaseTable) purchaseTable.download("xlsx", "Purchase_Report.xlsx", {sheetName:"Purchase Data"});
+                if (purchaseTable) {
+                    if (window.AVL_CSV) window.AVL_CSV.exportTabulatorXLSX(purchaseTable, "Purchase_Report.xlsx", { sheetName: "Purchase Data" });
+                    else purchaseTable.download("xlsx", "Purchase_Report.xlsx", { sheetName: "Purchase Data" });
+                }
+                exportMenu.classList.remove("show");
+                exportBtn.classList.remove("active");
             });
         }
     }

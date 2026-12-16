@@ -2,37 +2,116 @@ const sidebarToggleBtns = document.querySelectorAll(".sidebar-toggle");
 const sidebar = document.querySelector(".sidebar");
 const searchForm = document.querySelector(".search-form"); // optional
 const themeToggleBtn = document.querySelector(".theme-toggle");
-const themeIcon = themeToggleBtn.querySelector(".theme-icon");
+const themeIcon = themeToggleBtn ? themeToggleBtn.querySelector(".theme-icon") : null;
+
+function safeGetStorage(key) {
+  try { return localStorage.getItem(key); } catch (e) { return null; }
+}
+
+function safeSetStorage(key, val) {
+  try { localStorage.setItem(key, val); } catch (e) { /* ignore SecurityError on file:// */ }
+}
+
+function getHashParam(name) {
+  try {
+    const h = window.location.hash;
+    if (!h || h.length < 2) return null;
+    return new URLSearchParams(h.slice(1)).get(name);
+  } catch (e) { return null; }
+}
 
 // ---- Theme Handling ----
+
+let explicitTheme = null;
+(() => {
+  const hashTheme = getHashParam("theme");
+  if (hashTheme === "dark" || hashTheme === "light") {
+    explicitTheme = hashTheme;
+    safeSetStorage("theme", hashTheme);
+    return;
+  }
+  const savedTheme = safeGetStorage("theme");
+  if (savedTheme === "dark" || savedTheme === "light") {
+    explicitTheme = savedTheme;
+  }
+})();
 
 // Icon hängt nur von der aktuellen Theme-Klasse ab (nicht vom Sidebar-Zustand)
 const updateThemeIcon = () => {
   const isDark = document.body.classList.contains("dark-theme");
-  themeIcon.textContent = isDark ? "light_mode" : "dark_mode";
-  themeToggleBtn.setAttribute(
-    "aria-label",
-    isDark ? "Switch to light theme" : "Switch to dark theme"
-  );
-  themeToggleBtn.setAttribute(
-    "title",
-    isDark ? "Switch to light theme" : "Switch to dark theme"
-  );
+  if (themeIcon) themeIcon.textContent = isDark ? "light_mode" : "dark_mode";
+  if (themeToggleBtn) {
+    themeToggleBtn.setAttribute(
+      "aria-label",
+      isDark ? "Switch to light theme" : "Switch to dark theme"
+    );
+    themeToggleBtn.setAttribute(
+      "title",
+      isDark ? "Switch to light theme" : "Switch to dark theme"
+    );
+  }
 };
 
 // Initiale Theme-Setzung
-const savedTheme = localStorage.getItem("theme");
-const systemPrefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
-const shouldUseDarkTheme = savedTheme === "dark" || (!savedTheme && systemPrefersDark);
+const systemPrefersDark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+const shouldUseDarkTheme = explicitTheme ? (explicitTheme === "dark") : systemPrefersDark;
 document.body.classList.toggle("dark-theme", shouldUseDarkTheme);
 updateThemeIcon();
 
+// ---- Cross-page Settings URL Synchronization ----
+
+function syncSettingsToUrls() {
+  if (window.AVL_OFFLINE_MODE) return;
+
+  const params = new URLSearchParams();
+  if (window.AVL_LANG && typeof window.AVL_LANG.getLang === "function") {
+    const lang = window.AVL_LANG.getLang();
+    if (lang) params.set("lang", lang);
+  }
+  if (window.AVL_UNITS && typeof window.AVL_UNITS.getExplicitFormat === "function") {
+    const unit = window.AVL_UNITS.getExplicitFormat();
+    if (unit) params.set("unit", unit);
+  }
+  if (window.AVL_CSV && typeof window.AVL_CSV.getExplicitDelimiter === "function") {
+    const delim = window.AVL_CSV.getExplicitDelimiter();
+    if (delim) params.set("csv", window.AVL_CSV.toHashToken(delim));
+  }
+  if (explicitTheme) {
+    params.set("theme", explicitTheme);
+  }
+
+  const queryStr = params.toString();
+  const newHash = queryStr ? ("#" + queryStr) : "";
+
+  document.querySelectorAll(".sidebar .menu-link").forEach((link) => {
+    if (link.hasAttribute("data-view")) return;
+    const rawHref = link.getAttribute("href");
+    if (!rawHref || rawHref === "#" || rawHref.startsWith("javascript:")) return;
+    const baseHref = rawHref.split("#")[0];
+    link.setAttribute("href", baseHref + newHash);
+  });
+
+  if (newHash && window.location.hash !== newHash) {
+    try {
+      window.history.replaceState(null, "", newHash);
+    } catch (e) {
+      try { window.location.replace(newHash); } catch (e2) { /* ignore */ }
+    }
+  }
+}
+
+window.AVL_SYNC_SETTINGS_URLS = syncSettingsToUrls;
+
 // Theme umschalten
-themeToggleBtn.addEventListener("click", () => {
-  const isDark = document.body.classList.toggle("dark-theme");
-  localStorage.setItem("theme", isDark ? "dark" : "light");
-  updateThemeIcon();
-});
+if (themeToggleBtn) {
+  themeToggleBtn.addEventListener("click", () => {
+    const isDark = document.body.classList.toggle("dark-theme");
+    explicitTheme = isDark ? "dark" : "light";
+    safeSetStorage("theme", explicitTheme);
+    updateThemeIcon();
+    syncSettingsToUrls();
+  });
+}
 
 // ---- Sidebar Handling ----
 
@@ -218,6 +297,8 @@ window.addEventListener('load', populateDocFooters);
   });
 
   markActive();
+  document.addEventListener("DOMContentLoaded", markActive);
+  window.addEventListener("load", markActive);
 })();
 
 // ── CSV Delimiter Switcher ───────────────────────────────────────────────────
@@ -266,3 +347,9 @@ window.addEventListener('load', populateDocFooters);
 
   markActive();
 })();
+
+window.addEventListener("avl:langChanged", syncSettingsToUrls);
+window.addEventListener("avl:unitChanged", syncSettingsToUrls);
+window.addEventListener("avl:csvDelimiterChanged", syncSettingsToUrls);
+document.addEventListener("DOMContentLoaded", syncSettingsToUrls);
+syncSettingsToUrls();

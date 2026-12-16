@@ -121,7 +121,7 @@ document.addEventListener("DOMContentLoaded", () => {
                 titleDownload: window.AVL_LANG.t("th.desc"),
                 field: "DESCRIPTION",
                 titleFormatter: function() {
-                    return `${window.AVL_LANG.t("th.desc")}<br><span style="font-size:0.85em;font-weight:normal;opacity:0.85;">${window.AVL_LANG.t("th.desc_ext")}</span>`;
+                    return `${window.AVL_LANG.t("th.desc")}<br><span style="font-size:0.85em;font-weight:normal;opacity:0.85;">${window.AVL_LANG.t("th.descext")}</span>`;
                 },
                 formatter: function(cell) {
                     const data = cell.getRow().getData();
@@ -131,6 +131,12 @@ document.addEventListener("DOMContentLoaded", () => {
                     return `<strong>${desc}</strong><div style="margin-top:4px;"><span style="font-size:0.85em;color:var(--color-text-placeholder);">${ext}</span></div>`;
                 }
             }, getWidthProps("DESCRIPTION", 35)),
+            {
+                title: window.AVL_LANG.t("th.descext"),
+                field: "DESCRIPTION_EXTENDED",
+                visible: false,
+                download: true
+            },
             Object.assign({
                 title: window.AVL_LANG.t("th.supplier"),
                 titleDownload: window.AVL_LANG.t("th.supplier"),
@@ -146,6 +152,12 @@ document.addEventListener("DOMContentLoaded", () => {
                     return `<span>${sup}</span><div style="margin-top:4px;"><span style="font-size:0.85em;color:var(--color-text-placeholder);">${code}</span></div>`;
                 }
             }, getWidthProps("SUPPLIER", 20)),
+            {
+                title: window.AVL_LANG.t("th.suppliercode"),
+                field: "SUPPLIERCODE",
+                visible: false,
+                download: true
+            },
             Object.assign({
                 title: window.AVL_LANG.t("th.quantity"),
                 field: "QUANTITY",
@@ -159,7 +171,7 @@ document.addEventListener("DOMContentLoaded", () => {
         ];
 
         if (isLV) {
-            cols.splice(4, 0, Object.assign({
+            cols.push(Object.assign({
                 title: window.AVL_LANG.t("th.length"),
                 field: "LENGTH",
                 sorter: "number",
@@ -168,6 +180,9 @@ document.addEventListener("DOMContentLoaded", () => {
                     const v = cell.getValue();
                     if (!v && v !== 0) return `<span style="opacity:0.25;">—</span>`;
                     return (window.AVL_UNITS && v !== '') ? window.AVL_UNITS.formatDim(v) : v;
+                },
+                accessorDownload: function(v) {
+                    return (v !== '' && v != null) ? (window.AVL_UNITS ? window.AVL_UNITS.formatDim(v) : v) : '';
                 }
             }, getWidthProps("LENGTH", 10)));
         }
@@ -175,11 +190,29 @@ document.addEventListener("DOMContentLoaded", () => {
         return cols;
     }
 
+    function makeSearchFilter(val) {
+        return data => {
+            return String(data.DESCRIPTION || "").toLowerCase().includes(val) ||
+                   String(data.DESCRIPTION_EXTENDED || "").toLowerCase().includes(val) ||
+                   String(data.SUPPLIER || "").toLowerCase().includes(val) ||
+                   String(data.SUPPLIERCODE || "").toLowerCase().includes(val);
+        };
+    }
+
     function renderTables() {
         const data = getProcessedData(rawData);
         const lvData = getProcessedData(lvRawData);
         const groupSelect = viewSec.querySelector('#group-by') || document.getElementById("group-by");
         const initialGroup = groupSelect ? groupSelect.value : false;
+        const searchEl = viewSec.querySelector('#global-search') || document.getElementById("global-search");
+        const searchVal = searchEl ? searchEl.value.toLowerCase() : '';
+
+        const prevFitSorters = (fittingTable && typeof fittingTable.getSorters === 'function')
+            ? fittingTable.getSorters().map(s => ({ column: s.field, dir: s.dir }))
+            : [];
+        const prevLvSorters = (lvTable && typeof lvTable.getSorters === 'function')
+            ? lvTable.getSorters().map(s => ({ column: s.field, dir: s.dir }))
+            : [];
         
         const fittingsSection = viewSec.querySelector('#fittings-section') || document.getElementById("fittings-section");
         if (data.length > 0) {
@@ -196,14 +229,17 @@ document.addEventListener("DOMContentLoaded", () => {
                 rowHeight: 72,
                 responsiveLayout: "collapse",
                 groupBy: initialGroup || false,
+                initialSort: prevFitSorters.length ? prevFitSorters : undefined,
                 columnDefaults: { tooltip: true },
                 columns: getColumns(false)
             });
 
+            if (searchVal) fittingTable.setFilter(makeSearchFilter(searchVal));
             fittingTable.on("tableBuilt", updateItemCount);
             fittingTable.on("dataLoaded", updateItemCount);
             fittingTable.on("dataFiltered", updateItemCount);
         } else {
+            fittingTable = null;
             if (fittingsSection) fittingsSection.style.display = "none";
         }
 
@@ -224,14 +260,17 @@ document.addEventListener("DOMContentLoaded", () => {
                 rowHeight: 72,
                 responsiveLayout: "collapse",
                 groupBy: initialGroup || false,
+                initialSort: prevLvSorters.length ? prevLvSorters : undefined,
                 columnDefaults: { tooltip: true },
                 columns: getColumns(true)
             });
 
+            if (searchVal) lvTable.setFilter(makeSearchFilter(searchVal));
             lvTable.on("tableBuilt", updateItemCount);
             lvTable.on("dataLoaded", updateItemCount);
             lvTable.on("dataFiltered", updateItemCount);
         } else {
+            lvTable = null;
             if (fittingsLvSection) fittingsLvSection.style.display = "none";
         }
         
@@ -258,12 +297,7 @@ document.addEventListener("DOMContentLoaded", () => {
     if (searchInput) {
         searchInput.addEventListener("input", e => {
             const val = e.target.value.toLowerCase();
-            const filterFn = data => {
-                return String(data.DESCRIPTION || "").toLowerCase().includes(val) ||
-                       String(data.DESCRIPTION_EXTENDED || "").toLowerCase().includes(val) ||
-                       String(data.SUPPLIER || "").toLowerCase().includes(val) ||
-                       String(data.SUPPLIERCODE || "").toLowerCase().includes(val);
-            };
+            const filterFn = makeSearchFilter(val);
             if (fittingTable) fittingTable.setFilter(filterFn);
             if (lvTable) lvTable.setFilter(filterFn);
         });
@@ -278,9 +312,71 @@ document.addEventListener("DOMContentLoaded", () => {
         });
     }
 
+    const exportBtn = viewSec.querySelector('#export-btn') || document.getElementById("export-btn");
+    const exportMenu = viewSec.querySelector('#export-menu') || document.getElementById("export-menu");
+    const exportCsv = viewSec.querySelector('#export-csv') || document.getElementById("export-csv");
+    const exportXlsx = viewSec.querySelector('#export-xlsx') || document.getElementById("export-xlsx");
+
+    function getFittingSections() {
+        const sections = [];
+        const t = (key, fallback) => (window.AVL_LANG && window.AVL_LANG.t) ? window.AVL_LANG.t(key) : fallback;
+        if (fittingTable && rawData.length > 0) {
+            sections.push({ title: t("section.fittings", "Fittings"), table: fittingTable });
+        }
+        if (lvTable && lvRawData.length > 0) {
+            sections.push({ title: t("section.fittings_lv", "Fittings LV"), table: lvTable });
+        }
+        return sections;
+    }
+
+    if (exportBtn && exportMenu) {
+        exportBtn.addEventListener("click", function(e) {
+            e.stopPropagation();
+            exportMenu.classList.toggle("show");
+            exportBtn.classList.toggle("active");
+        });
+
+        document.addEventListener("click", function(e) {
+            if (!exportMenu.contains(e.target) && !exportBtn.contains(e.target)) {
+                exportMenu.classList.remove("show");
+                exportBtn.classList.remove("active");
+            }
+        });
+
+        if (exportCsv) {
+            exportCsv.addEventListener("click", function() {
+                const sections = getFittingSections();
+                if (sections.length > 0 && window.AVL_CSV) {
+                    window.AVL_CSV.exportMultipleTables(sections, "Fittings_Report.csv");
+                } else if (fittingTable) {
+                    fittingTable.download("csv", "Fittings_Report.csv", { delimiter: ";" });
+                }
+                exportMenu.classList.remove("show");
+                exportBtn.classList.remove("active");
+            });
+        }
+
+        if (exportXlsx) {
+            exportXlsx.addEventListener("click", function() {
+                const sections = getFittingSections();
+                if (sections.length > 0 && window.AVL_CSV) {
+                    window.AVL_CSV.exportMultipleTablesXLSX(sections, "Fittings_Report.xlsx");
+                } else if (fittingTable) {
+                    fittingTable.download("xlsx", "Fittings_Report.xlsx", { sheetName: "Fittings" });
+                }
+                exportMenu.classList.remove("show");
+                exportBtn.classList.remove("active");
+            });
+        }
+    }
+
     window.addEventListener("avl:langChanged", () => {
         if (fittingTable) fittingTable.setColumns(getColumns(false));
         if (lvTable) lvTable.setColumns(getColumns(true));
         updateItemCount();
+    });
+
+    window.addEventListener("avl:unitChanged", () => {
+        if (lvTable) lvTable.setColumns(getColumns(true));
     });
 });

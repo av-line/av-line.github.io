@@ -14,11 +14,42 @@
 (function () {
     'use strict';
 
-    const STORAGE_KEY  = 'avl_unit_format';
-    const MM_PER_INCH  = 25.4;
-    const MM_PER_FOOT  = 304.8;
-    const M2_PER_FT2   = 0.09290304; // 1 ft² = 0.09290304 m²
-    const LM_PER_LF    = 0.3048;     // 1 LF  = 0.3048 lm
+    const STORAGE_KEY   = 'avl_unit_format';
+    const VALID_FORMATS = ['metric', 'imperial_decimal', 'imperial_fraction'];
+    const MM_PER_INCH   = 25.4;
+    const MM_PER_FOOT   = 304.8;
+    const M2_PER_FT2    = 0.09290304; // 1 ft² = 0.09290304 m²
+    const LM_PER_LF     = 0.3048;     // 1 LF  = 0.3048 lm
+
+    function safeGet(key) {
+        try { return localStorage.getItem(key); } catch (e) { return null; }
+    }
+
+    function safeSet(key, val) {
+        try { localStorage.setItem(key, val); } catch (e) { /* ignore SecurityError on file:// */ }
+    }
+
+    function getHashParam(name) {
+        try {
+            const h = window.location.hash;
+            if (!h || h.length < 2) return null;
+            return new URLSearchParams(h.slice(1)).get(name);
+        } catch (e) { return null; }
+    }
+
+    let explicitFormat = null;
+    (function initFormatFromUrlOrStorage() {
+        const fromHash = getHashParam('unit');
+        if (fromHash && VALID_FORMATS.includes(fromHash)) {
+            explicitFormat = fromHash;
+            safeSet(STORAGE_KEY, fromHash);
+            return;
+        }
+        const fromStorage = safeGet(STORAGE_KEY);
+        if (fromStorage && VALID_FORMATS.includes(fromStorage)) {
+            explicitFormat = fromStorage;
+        }
+    })();
 
     // ── Fraction helpers ────────────────────────────────────────────────────
 
@@ -76,7 +107,7 @@
         return 'metric';
     }
 
-    /** Currently selected display format (localStorage > source default). */
+    /** Explicitly selected display format (URL hash > localStorage), or null if unset. */
     /** Parses UNIT_FORMAT to get the default display format. */
     function getDefaultDisplayFormat() {
         try {
@@ -92,15 +123,26 @@
         return getSourceFormat(); // fallback to source format if UNIT_FORMAT is missing
     }
 
-    /** Currently selected display format (localStorage > UNIT_FORMAT > UNIT_SOURCE). */
+    /** Explicitly selected display format (URL hash > localStorage), or null if unset. */
+    function getExplicitFormat() {
+        if (explicitFormat && VALID_FORMATS.includes(explicitFormat)) return explicitFormat;
+        const saved = safeGet(STORAGE_KEY);
+        if (saved && VALID_FORMATS.includes(saved)) {
+            explicitFormat = saved;
+            return saved;
+        }
+        return null;
+    }
+
+    /** Currently selected display format (URL hash > localStorage > UNIT_FORMAT > UNIT_SOURCE). */
     function getFormat() {
-        const saved = sessionStorage.getItem(STORAGE_KEY);
-        if (saved && ['metric', 'imperial_decimal', 'imperial_fraction'].includes(saved)) return saved;
-        return getDefaultDisplayFormat();
+        return getExplicitFormat() || getDefaultDisplayFormat();
     }
 
     function setFormat(fmt) {
-        sessionStorage.setItem(STORAGE_KEY, fmt);
+        if (!VALID_FORMATS.includes(fmt)) return;
+        explicitFormat = fmt;
+        safeSet(STORAGE_KEY, fmt);
         window.dispatchEvent(new CustomEvent('avl:unitChanged', { detail: { format: fmt } }));
     }
 
@@ -226,6 +268,7 @@
 
     window.AVL_UNITS = {
         getFormat,
+        getExplicitFormat,
         setFormat,
         getSourceFormat,
         getUnitSuffix,

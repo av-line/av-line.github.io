@@ -75,6 +75,8 @@ document.addEventListener("DOMContentLoaded", function() {
         if (tableEl && tableEl.dataset.colWidths) {
             try { w = JSON.parse(tableEl.dataset.colWidths); } catch (e) {}
         }
+
+        const fmtDimDownload = (v) => (v !== '' && v != null) ? (window.AVL_UNITS ? window.AVL_UNITS.formatDim(v) : v) : '';
         
         return [
             {
@@ -106,6 +108,12 @@ document.addEventListener("DOMContentLoaded", function() {
                 }
             },
             {
+                title: window.AVL_LANG.t("th.panelid"),
+                field: "FILENAME",
+                visible: false,
+                download: true
+            },
+            {
                 title: window.AVL_LANG.t("th.quantity"),
                 field: "QTY",
                 sorter: "number",
@@ -129,6 +137,12 @@ document.addEventListener("DOMContentLoaded", function() {
                 }
             },
             {
+                title: window.AVL_LANG.t("th.matdesc"),
+                field: "PAN_MATDESC",
+                visible: false,
+                download: true
+            },
+            {
                 title: window.AVL_LANG.t("th.length"),
                 field: "PAN_LWEB",
                 sorter: "number",
@@ -145,7 +159,15 @@ document.addEventListener("DOMContentLoaded", function() {
                     var fmtRaw = (window.AVL_UNITS && raw !== '') ? window.AVL_UNITS.formatDim(raw) : raw;
                     if (!raw || raw === val) return fmtVal;
                     return '<span>' + fmtVal + '</span><div style="margin-top: 4px;"><span style="font-size: 0.85em; color: var(--color-text-placeholder);">' + fmtRaw + '</span></div>';
-                }
+                },
+                accessorDownload: fmtDimDownload
+            },
+            {
+                title: window.AVL_LANG.t("th.rawlength"),
+                field: "PAN_STL",
+                visible: false,
+                download: true,
+                accessorDownload: fmtDimDownload
             },
             {
                 title: window.AVL_LANG.t("th.width"),
@@ -164,7 +186,15 @@ document.addEventListener("DOMContentLoaded", function() {
                     var fmtRaw = (window.AVL_UNITS && raw !== '') ? window.AVL_UNITS.formatDim(raw) : raw;
                     if (!raw || raw === val) return fmtVal;
                     return '<span>' + fmtVal + '</span><div style="margin-top: 4px;"><span style="font-size: 0.85em; color: var(--color-text-placeholder);">' + fmtRaw + '</span></div>';
-                }
+                },
+                accessorDownload: fmtDimDownload
+            },
+            {
+                title: window.AVL_LANG.t("th.rawwidth"),
+                field: "PAN_STW",
+                visible: false,
+                download: true,
+                accessorDownload: fmtDimDownload
             },
             {
                 title: window.AVL_LANG.t("th.thickness"),
@@ -183,7 +213,15 @@ document.addEventListener("DOMContentLoaded", function() {
                     var fmtRaw = (window.AVL_UNITS && raw !== '') ? window.AVL_UNITS.formatDim(raw) : raw;
                     if (!raw || raw === val) return fmtVal;
                     return '<span>' + fmtVal + '</span><div style="margin-top: 4px;"><span style="font-size: 0.85em; color: var(--color-text-placeholder);">' + fmtRaw + '</span></div>';
-                }
+                },
+                accessorDownload: fmtDimDownload
+            },
+            {
+                title: window.AVL_LANG.t("th.rawthickness"),
+                field: "PAN_STT",
+                visible: false,
+                download: true,
+                accessorDownload: fmtDimDownload
             },
             {
                 title: window.AVL_LANG.t("th.edges"),
@@ -235,6 +273,15 @@ document.addEventListener("DOMContentLoaded", function() {
                          + row(tl("ui.edges.b"), d.PAN_EBB_MATREF)
                          + row(tl("ui.edges.l"), d.PAN_EBL_MATREF)
                          + row(tl("ui.edges.r"), d.PAN_EBR_MATREF);
+                },
+                accessorDownload: function(v, d) {
+                    var tl = window.AVL_LANG.t;
+                    var parts = [];
+                    if (d.PAN_EBF_MATREF && d.PAN_EBF_MATREF.trim()) parts.push(tl("ui.edges.f") + ": " + d.PAN_EBF_MATREF.trim());
+                    if (d.PAN_EBB_MATREF && d.PAN_EBB_MATREF.trim()) parts.push(tl("ui.edges.b") + ": " + d.PAN_EBB_MATREF.trim());
+                    if (d.PAN_EBL_MATREF && d.PAN_EBL_MATREF.trim()) parts.push(tl("ui.edges.l") + ": " + d.PAN_EBL_MATREF.trim());
+                    if (d.PAN_EBR_MATREF && d.PAN_EBR_MATREF.trim()) parts.push(tl("ui.edges.r") + ": " + d.PAN_EBR_MATREF.trim());
+                    return parts.join(" | ");
                 }
             },
             {
@@ -256,6 +303,13 @@ document.addEventListener("DOMContentLoaded", function() {
                     }
                     return row(tl("ui.lam.o"), d.PAN_LAMTOP_MATREF)
                          + row(tl("ui.lam.u"), d.PAN_LAMBOT_MATREF);
+                },
+                accessorDownload: function(v, d) {
+                    var tl = window.AVL_LANG.t;
+                    var parts = [];
+                    if (d.PAN_LAMTOP_MATREF && d.PAN_LAMTOP_MATREF.trim()) parts.push(tl("ui.lam.o") + ": " + d.PAN_LAMTOP_MATREF.trim());
+                    if (d.PAN_LAMBOT_MATREF && d.PAN_LAMBOT_MATREF.trim()) parts.push(tl("ui.lam.u") + ": " + d.PAN_LAMBOT_MATREF.trim());
+                    return parts.join(" | ");
                 }
             },
             {
@@ -283,6 +337,12 @@ document.addEventListener("DOMContentLoaded", function() {
                     } else {
                         return '<span style="color:var(--color-text-primary);opacity:0.55;font-size:1.1em;line-height:1;">&#8722;</span>';
                     }
+                },
+                accessorDownload: function(v, d) {
+                    var namedProgs = Array.isArray(d.PROGRAMS)
+                        ? d.PROGRAMS.filter(function(p) { return p.PROG_FILENAME && p.PROG_FILENAME.trim(); })
+                        : [];
+                    return namedProgs.length;
                 }
             },
             {
@@ -294,6 +354,9 @@ document.addEventListener("DOMContentLoaded", function() {
                     var val = cell.getValue();
                     if (!val || !val.trim()) return '<span style="opacity:0.25;">—</span>';
                     return '<span style="font-style:italic;font-size:0.88em;">' + val.trim() + '</span>';
+                },
+                accessorDownload: function(v) {
+                    return v ? String(v).trim() : '';
                 }
             }
         ];
@@ -379,15 +442,35 @@ document.addEventListener("DOMContentLoaded", function() {
             }
         });
 
+        function formatGroupHeader(key, count) {
+            let label = (key === null || key === undefined || key === '') ? '—' : String(key);
+            if (groupBySelect && groupBySelect.value === 'PAN_TWL' && window.AVL_UNITS && key !== '' && key != null && !isNaN(parseFloat(key))) {
+                label = window.AVL_UNITS.formatDim(key);
+            }
+            return `${label} (${count})`;
+        }
+
         if (exportCsv) {
             exportCsv.addEventListener("click", function() {
-                table.download("csv", "Panel_Report.csv", {delimiter: window.AVL_CSV ? window.AVL_CSV.getDelimiter() : ";"});
+                if (window.AVL_CSV) {
+                    window.AVL_CSV.exportTabulator(table, "Panel_Report.csv", { formatGroupHeader });
+                } else {
+                    table.download("csv", "Panel_Report.csv", { delimiter: ";" });
+                }
+                exportMenu.classList.remove("show");
+                exportBtn.classList.remove("active");
             });
         }
 
         if (exportXlsx) {
             exportXlsx.addEventListener("click", function() {
-                table.download("xlsx", "Panel_Report.xlsx", {sheetName:"Panels Data"});
+                if (window.AVL_CSV) {
+                    window.AVL_CSV.exportTabulatorXLSX(table, "Panel_Report.xlsx", { sheetName: "Panels Data", formatGroupHeader });
+                } else {
+                    table.download("xlsx", "Panel_Report.xlsx", { sheetName: "Panels Data" });
+                }
+                exportMenu.classList.remove("show");
+                exportBtn.classList.remove("active");
             });
         }
     }

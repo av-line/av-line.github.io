@@ -8,7 +8,12 @@ const COLORS = [
 ];
 
 // ── Module state ─────────────────────────────────────────────────────────────
-const _st = { allItems: [], doneIds: new Set(), lastMatRef: null, selected: new Set(), lastClickIdx: -1, doneDropdownOpen: false, doneSearchQuery: '' };
+const _st = {
+    allItems: [], doneIds: new Set(), lastMatRef: null, selected: new Set(), lastClickIdx: -1,
+    doneDropdownOpen: false, doneSearchQuery: '',
+    curBoardIdx: 0, printDropdownOpen: false, _keydownHandler: null,
+    printOpts: { scope: 'all', includePlan: true, includeCover: true, includeIndex: true, includeLabels: false }
+};
 
 // ── Cut-done localStorage helpers ─────────────────────────────────────────────
 // Key is per-material so switching materials doesn't clobber each other.
@@ -136,6 +141,11 @@ function getAllParts() {
             PAN_STL: bp.BP_L,
             PAN_STW: bp.BP_W,
             PAN_TWL: bp.BP_T,
+            PAN_LWEB: bp.BP_L,
+            PAN_WWEB: bp.BP_W,
+            PAN_STT: bp.BP_T,
+            PAN_LAMTOP_MATREF: bp.BP_LAMTOP || '',
+            PAN_LAMBOT_MATREF: bp.BP_LAMBOT || '',
             PAN_MATWITHGRAIN: bp.BP_MATWITHGRAIN || '0',
             isBigPart: true
         });
@@ -237,7 +247,8 @@ function buildExpandedItems(matRef, grain) {
             cabDesc:p._cabDesc || '',
             cabName:p._cabNr  || p._cabName || '',
             desc:p.DESCRIPTION||'',
-            filename:p.FILENAME||''
+            filename:p.FILENAME||'',
+            rawPart: p
         });
     });
     return items;
@@ -719,6 +730,11 @@ function renderDoneDropdown() {
         e.stopPropagation();
         if (done === 0) return;
         _st.doneDropdownOpen = !_st.doneDropdownOpen;
+        if (_st.doneDropdownOpen) {
+            _st.printDropdownOpen = false;
+            document.getElementById('print-stat-btn')?.classList.remove('open');
+            document.getElementById('print-dropdown-menu')?.classList.remove('open');
+        }
         wrap.querySelector('#done-stat-chip')?.classList.toggle('open', _st.doneDropdownOpen);
         wrap.querySelector('#done-dropdown-menu')?.classList.toggle('open', _st.doneDropdownOpen);
     });
@@ -893,11 +909,262 @@ function buildCabLegend() {
     el.innerHTML = `<div class="cab-leg-title">${t('cut.legend.title')}</div>${rows}`;
 }
 
+// ── Print Dropdown & Execution ───────────────────────────────────────────────
+function buildPrintContext() {
+    const res = _st.lastResult;
+    if (!res || !res.boards || !res.boards.length) return null;
+    const params = getBoardParams();
+    const boards = res.boards;
+    const scope = (boards.length > 1 && _st.printOpts.scope === 'current') ? 'current' : 'all';
+    const curIdx = Math.max(0, Math.min(_st.curBoardIdx || 0, boards.length - 1));
+    const boardIndices = scope === 'current' ? [curIdx] : boards.map((_, i) => i);
+
+    const matSel = document.getElementById('mat-select');
+    const matRef = matSel?.value || _st.lastMatRef || '';
+    const matText = matSel?.options[matSel.selectedIndex]?.textContent || matRef;
+    const matDesc = matText.includes('—') ? matText.split('—').slice(1).join('—').trim() : matRef;
+
+    const cabSel = document.getElementById('cab-select');
+    const cabFilterLabel = cabSel?.options[cabSel.selectedIndex]?.textContent || 'ALL';
+
+    return {
+        boards,
+        boardIndices,
+        scope,
+        curIdx,
+        W: res.W,
+        H: res.H,
+        kerf: params.kerf,
+        padL: res.padL,
+        padR: res.padR,
+        padT: res.padT,
+        padB: res.padB,
+        grain: res.grain,
+        hasGrainLocked: _st.allItems.some(i => i.grainLocked),
+        matRef,
+        matDesc,
+        cabFilterLabel,
+        unplaceable: res.unplaceable || [],
+        doneCount: _st.doneIds.size,
+        totalItemsCount: _st.allItems.length,
+        includePlan: _st.printOpts.includePlan,
+        includeCover: _st.printOpts.includeCover,
+        includeIndex: _st.printOpts.includeIndex,
+        includeLabels: _st.printOpts.includeLabels
+    };
+}
+
+function renderPrintDropdown() {
+    const wrap = document.getElementById('print-stat-wrap');
+    if (!wrap) return;
+    const ctx = buildPrintContext();
+    if (!ctx) { wrap.innerHTML = ''; return; }
+
+    const boardsCount = ctx.boards.length;
+    const multi = boardsCount > 1;
+    const isOpen = _st.printDropdownOpen;
+    const opts = _st.printOpts;
+
+    let labelCount = 0;
+    ctx.boardIndices.forEach(bi => {
+        labelCount += (ctx.boards[bi]?.placements?.length || 0);
+    });
+
+    const hasPlanWork = opts.includePlan || opts.includeCover;
+    const planPages = (hasPlanWork && window.AVL_CUTTING_PDF)
+        ? window.AVL_CUTTING_PDF.estimatePageCount(ctx)
+        : 0;
+
+    let actionText = t('cut.print.action.none');
+    let actionDisabled = true;
+    if (hasPlanWork && opts.includeLabels && labelCount > 0) {
+        actionText = t('cut.print.action.both', { count: labelCount });
+        actionDisabled = false;
+    } else if (hasPlanWork && planPages > 0) {
+        actionText = t('cut.print.action.plan', { pages: planPages });
+        actionDisabled = false;
+    } else if (opts.includeLabels && labelCount > 0) {
+        actionText = t('cut.print.action.labels', { count: labelCount });
+        actionDisabled = false;
+    }
+
+    const scopeHtml = multi ? `
+        <div class="print-dd-section">
+            <span class="print-dd-title">${t('cut.print.scope')}</span>
+            <div class="print-scope-group">
+                <button type="button" class="print-scope-btn${ctx.scope === 'all' ? ' active' : ''}" data-scope="all">${t('cut.print.scope.all', { n: boardsCount })}</button>
+                <button type="button" class="print-scope-btn${ctx.scope === 'current' ? ' active' : ''}" data-scope="current">${t('cut.print.scope.cur', { i: ctx.curIdx + 1 })}</button>
+            </div>
+        </div>` : '';
+
+    wrap.innerHTML = `
+        <button type="button" class="print-stat-btn${isOpen ? ' open' : ''}" id="print-stat-btn">
+            <span class="material-symbols-rounded">print</span>
+            <span>${t('cut.print.btn')}</span>
+            <span class="material-symbols-rounded print-chevron">expand_more</span>
+        </button>
+        <div class="print-dropdown-menu${isOpen ? ' open' : ''}" id="print-dropdown-menu">
+            ${scopeHtml}
+            <div class="print-dd-section">
+                <span class="print-dd-title">${t('cut.print.sec.plan')}</span>
+                <label class="print-opt-row">
+                    <input type="checkbox" id="print-opt-plan" ${opts.includePlan ? 'checked' : ''} />
+                    <span class="print-opt-text"><span>${t('cut.print.opt.plan')}</span></span>
+                </label>
+                <label class="print-opt-row">
+                    <input type="checkbox" id="print-opt-cover" ${opts.includeCover ? 'checked' : ''} />
+                    <span class="print-opt-text"><span>${t('cut.print.opt.cover')}</span></span>
+                </label>
+                <label class="print-opt-row${!opts.includePlan ? ' disabled' : ''}">
+                    <input type="checkbox" id="print-opt-index" ${opts.includeIndex ? 'checked' : ''} ${!opts.includePlan ? 'disabled' : ''} />
+                    <span class="print-opt-text"><span>${t('cut.print.opt.index')}</span></span>
+                </label>
+            </div>
+            <div class="print-dd-section">
+                <span class="print-dd-title">${t('cut.print.sec.labels')}</span>
+                <label class="print-opt-row${labelCount === 0 ? ' disabled' : ''}">
+                    <input type="checkbox" id="print-opt-labels" ${opts.includeLabels && labelCount > 0 ? 'checked' : ''} ${labelCount === 0 ? 'disabled' : ''} />
+                    <span class="print-opt-text">
+                        <span>${t('cut.print.opt.labels', { count: labelCount })}</span>
+                        <span class="print-opt-hint">${t('cut.print.opt.labels_hint')}</span>
+                    </span>
+                </label>
+            </div>
+            <div class="print-dd-footer">
+                <button type="button" class="print-go-btn" id="print-go-btn" ${actionDisabled ? 'disabled' : ''}>
+                    <span class="material-symbols-rounded">picture_as_pdf</span>
+                    <span>${actionText}</span>
+                </button>
+            </div>
+        </div>`;
+
+    wrap.querySelector('#print-stat-btn')?.addEventListener('click', (e) => {
+        e.stopPropagation();
+        _st.printDropdownOpen = !_st.printDropdownOpen;
+        if (_st.printDropdownOpen) {
+            _st.doneDropdownOpen = false;
+            document.getElementById('done-stat-chip')?.classList.remove('open');
+            document.getElementById('done-dropdown-menu')?.classList.remove('open');
+        }
+        wrap.querySelector('#print-stat-btn')?.classList.toggle('open', _st.printDropdownOpen);
+        wrap.querySelector('#print-dropdown-menu')?.classList.toggle('open', _st.printDropdownOpen);
+    });
+
+    wrap.querySelector('#print-dropdown-menu')?.addEventListener('click', (e) => {
+        e.stopPropagation();
+    });
+
+    wrap.querySelectorAll('.print-scope-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+            const newScope = btn.dataset.scope === 'current' ? 'current' : 'all';
+            _st.printOpts.scope = newScope;
+            _st.printOpts.includeCover = (newScope === 'all');
+            renderPrintDropdown();
+        });
+    });
+
+    wrap.querySelector('#print-opt-plan')?.addEventListener('change', (e) => {
+        _st.printOpts.includePlan = e.target.checked;
+        renderPrintDropdown();
+    });
+    wrap.querySelector('#print-opt-cover')?.addEventListener('change', (e) => {
+        _st.printOpts.includeCover = e.target.checked;
+        renderPrintDropdown();
+    });
+    wrap.querySelector('#print-opt-index')?.addEventListener('change', (e) => {
+        _st.printOpts.includeIndex = e.target.checked;
+        renderPrintDropdown();
+    });
+    wrap.querySelector('#print-opt-labels')?.addEventListener('change', (e) => {
+        _st.printOpts.includeLabels = e.target.checked;
+        renderPrintDropdown();
+    });
+
+    wrap.querySelector('#print-go-btn')?.addEventListener('click', executeCuttingPrint);
+}
+
+async function executeCuttingPrint() {
+    const ctx = buildPrintContext();
+    if (!ctx) return;
+
+    _st.printDropdownOpen = false;
+    document.getElementById('print-stat-btn')?.classList.remove('open');
+    document.getElementById('print-dropdown-menu')?.classList.remove('open');
+
+    const wantsPlan = ctx.includePlan || ctx.includeCover;
+    const wantsLabels = ctx.includeLabels;
+
+    try {
+        if (wantsPlan) {
+            if (!window.AVL_CUTTING_PDF) {
+                alert('Cutting PDF engine is not loaded.');
+            } else {
+                await window.AVL_CUTTING_PDF.generate(ctx);
+            }
+        }
+
+        if (wantsLabels) {
+            if (wantsPlan) {
+                await new Promise(r => setTimeout(r, 350));
+            }
+            if (typeof window.generatePDFLabels !== 'function') {
+                alert('Label printing engine is not initialized.');
+                return;
+            }
+            const usableH = Math.max(10, ctx.H - ctx.padT - ctx.padB);
+            const labelParts = [];
+            ctx.boardIndices.forEach(bi => {
+                const brd = ctx.boards[bi];
+                if (!brd) return;
+                const ordered = window.AVL_CUTTING_PDF
+                    ? window.AVL_CUTTING_PDF.computeBoardOrder(brd, usableH).orderedPlacements
+                    : brd.placements.map(pl => ({ part: pl.part }));
+                ordered.forEach(entry => {
+                    const p = entry.part;
+                    const raw = p.rawPart ? Object.assign({}, p.rawPart) : {
+                        FILENAME: p.filename,
+                        DESCRIPTION: p.desc,
+                        SNR_CAB: p.cabNr,
+                        PAN_MATREF: ctx.matRef
+                    };
+                    raw._cabIdx = p.cabIdx;
+                    raw._cabDesc = p.cabDesc;
+                    labelParts.push(raw);
+                });
+            });
+
+            if (labelParts.length > 0) {
+                const proj = (typeof reportData !== 'undefined' && reportData.Project) ? reportData.Project : {};
+                const scopeSuffix = ctx.boardIndices.length === 1 && ctx.boards.length > 1
+                    ? `Platte${ctx.boardIndices[0] + 1}`
+                    : 'AllePlatten';
+                const labelFilename = [
+                    proj.PRJ_NR,
+                    proj.PRJ_POSITION,
+                    ctx.matRef,
+                    scopeSuffix,
+                    'Labels'
+                ].filter(Boolean).join('_');
+                await window.generatePDFLabels(labelParts, labelFilename);
+            }
+        }
+    } catch (err) {
+        console.error('Cutting Print Error:', err);
+        alert('Error: ' + err.message);
+    }
+}
+
 // ── Render slideshow ──────────────────────────────────────────────────────────
 function renderOutput(boards, W, H, padL, padR, padT, padB, allItems, unplaceable, grain) {
     const output = document.getElementById('cutting-output');
     if (!output) return;
     output.innerHTML = '';
+    _st.curBoardIdx = 0;
+    _st.printDropdownOpen = false;
+    if (_st._keydownHandler) {
+        document.removeEventListener('keydown', _st._keydownHandler);
+        _st._keydownHandler = null;
+    }
 
     let totalArea = 0;
     boards.forEach(b => b.placements.forEach(p => totalArea += p.w * p.h));
@@ -915,9 +1182,11 @@ function renderOutput(boards, W, H, padL, padR, padT, padB, allItems, unplaceabl
         <div class="stat-chip"><span class="stat-val">${allItems.length - unplaceable.length}</span><span class="stat-lbl">${t('cut.stat.placed')}</span></div>
         <div class="stat-chip eff-chip"><span class="stat-val">${eff}%</span><span class="stat-lbl">${t('cut.stat.efficiency')}</span></div>
         <div class="stat-chip"><span class="stat-val">${wasteFormatted}</span><span class="stat-lbl">${t('cut.stat.waste')}</span></div>
-        <div class="done-stat-wrap" id="done-stat-wrap"></div>`;
+        <div class="done-stat-wrap" id="done-stat-wrap"></div>
+        <div class="print-stat-wrap" id="print-stat-wrap"></div>`;
     output.appendChild(stats);
     renderDoneDropdown();
+    renderPrintDropdown();
 
     if (unplaceable.length) {
         const w = document.createElement('div'); w.className = 'cut-warning';
@@ -961,6 +1230,7 @@ function renderOutput(boards, W, H, padL, padR, padT, padB, allItems, unplaceabl
     function goTo(idx){
         if(idx<0||idx>=boards.length) return;
         cur=idx;
+        _st.curBoardIdx = idx;
         document.getElementById('slide-num').textContent=idx+1;
         document.getElementById('slide-svg-area').innerHTML=slides[idx].svgHtml;
         document.querySelectorAll('.slide-dot').forEach((d,i)=>d.classList.toggle('active',i===idx));
@@ -969,12 +1239,14 @@ function renderOutput(boards, W, H, padL, padR, padT, padB, allItems, unplaceabl
         // Re-apply current zoom viewBox to new SVG
         const svg=document.querySelector('#slide-svg-area .board-svg');
         if(svg&&_st.zoom) svg.setAttribute('viewBox',_st.zoom);
+        renderPrintDropdown();
     }
     document.getElementById('slide-prev').disabled=true;
     document.getElementById('slide-prev').addEventListener('click',()=>goTo(cur-1));
     document.getElementById('slide-next').addEventListener('click',()=>goTo(cur+1));
     document.querySelectorAll('.slide-dot').forEach(d=>d.addEventListener('click',()=>goTo(parseInt(d.dataset.idx))));
-    document.addEventListener('keydown',e=>{ if(e.key==='ArrowLeft')goTo(cur-1); if(e.key==='ArrowRight')goTo(cur+1); });
+    _st._keydownHandler = e => { if(e.key==='ArrowLeft')goTo(cur-1); if(e.key==='ArrowRight')goTo(cur+1); };
+    document.addEventListener('keydown', _st._keydownHandler);
 }
 
 function effClass(e){ return e>=80?'eff-good':e>=60?'eff-ok':'eff-low'; }
@@ -1143,7 +1415,7 @@ function ensureCuttingDoneStyles() {
             cursor: pointer;
             user-select: none;
             transition: border-color 0.15s, background 0.15s, box-shadow 0.15s;
-            min-width: 110px;
+            min-width: 96px;
         }
         .stat-chip.done-chip:hover:not(.disabled) {
             border-color: var(--color-active-primary);
@@ -1289,6 +1561,11 @@ document.addEventListener('DOMContentLoaded',()=>{
             _st.doneDropdownOpen = false;
             document.getElementById('done-stat-chip')?.classList.remove('open');
             document.getElementById('done-dropdown-menu')?.classList.remove('open');
+        }
+        if (_st.printDropdownOpen && !e.target.closest('#print-stat-wrap')) {
+            _st.printDropdownOpen = false;
+            document.getElementById('print-stat-btn')?.classList.remove('open');
+            document.getElementById('print-dropdown-menu')?.classList.remove('open');
         }
     });
 

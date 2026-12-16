@@ -240,7 +240,8 @@ if (!window.AVL_OFFLINE_MODE && !document.querySelector('aside.sidebar')) {
   const links = document.querySelectorAll('.sidebar .menu-link');
   links.forEach(link => {
     link.classList.remove('active');
-    const href = link.getAttribute('href').toLowerCase();
+    const rawHref = (link.getAttribute('href') || '').split('#')[0].split('?')[0];
+    const href = rawHref.split('/').pop().toLowerCase();
     if (href === currentUrl || (currentUrl.includes('_report.html') && href.includes('report.html'))) {
       link.classList.add('active');
     }

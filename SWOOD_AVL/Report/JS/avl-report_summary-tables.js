@@ -1,11 +1,13 @@
 // Data processing and table initialization for Summary Report
 document.addEventListener("DOMContentLoaded", () => {
+    const viewSec = document.getElementById('view-summary') || document;
+    const getEl = (id) => viewSec.querySelector('#' + id) || document.getElementById(id);
     let materialTable, edgebandTable, laminateTable;
     window.summaryTables = [];
 
     function getMaterialColumns() {
         let w = {};
-        const el = document.getElementById("material-summary-table");
+        const el = getEl("material-summary-table");
         if (el && el.dataset.colWidths) { try { w = JSON.parse(el.dataset.colWidths); } catch(e) {} }
         
         return [
@@ -22,6 +24,12 @@ document.addEventListener("DOMContentLoaded", () => {
                    const valFormat = (u === "pc") ? Math.round(v) : v.toFixed(3);
                    return "<b>" + valFormat + " " + u + "</b>"; 
                },
+               accessorDownload: function(v, data) {
+                   const u = data.UNIT || '';
+                   if (window.AVL_UNITS) return window.AVL_UNITS.formatSummary(v, u);
+                   const valFormat = (u === "pc") ? Math.round(v) : (parseFloat(v) || 0).toFixed(3);
+                   return valFormat + (u ? " " + u : "");
+               },
                width: w["SUMMARY"] || undefined
             }
         ];
@@ -29,7 +37,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
     function getEdgebandColumns() {
         let w = {};
-        const el = document.getElementById("edgeband-summary-table");
+        const el = getEl("edgeband-summary-table");
         if (el && el.dataset.colWidths) { try { w = JSON.parse(el.dataset.colWidths); } catch(e) {} }
         
         return [
@@ -44,6 +52,11 @@ document.addEventListener("DOMContentLoaded", () => {
                    if (window.AVL_UNITS) return '<b>' + window.AVL_UNITS.formatLengthFromLM(v) + '</b>';
                    return "<b>" + v.toFixed(3) + " lm</b>";
                },
+               accessorDownload: function(v) {
+                   const num = parseFloat(v) || 0;
+                   if (window.AVL_UNITS) return window.AVL_UNITS.formatLengthFromLM(num);
+                   return num.toFixed(3) + " lm";
+               },
                width: w["SUMMARY"] || undefined
             }
         ];
@@ -51,7 +64,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
     function getLaminateColumns() {
         let w = {};
-        const el = document.getElementById("laminate-summary-table");
+        const el = getEl("laminate-summary-table");
         if (el && el.dataset.colWidths) { try { w = JSON.parse(el.dataset.colWidths); } catch(e) {} }
         
         return [
@@ -68,13 +81,20 @@ document.addEventListener("DOMContentLoaded", () => {
                    const valFormat = (u === "pc") ? Math.round(v) : v.toFixed(3);
                    return "<b>" + valFormat + " " + u + "</b>"; 
                },
+               accessorDownload: function(v, data) {
+                   const u = data.UNIT || '';
+                   if (window.AVL_UNITS) return window.AVL_UNITS.formatSummary(v, u);
+                   const valFormat = (u === "pc") ? Math.round(v) : (parseFloat(v) || 0).toFixed(3);
+                   return valFormat + (u ? " " + u : "");
+               },
                width: w["SUMMARY"] || undefined
             }
         ];
     }
 
     function renderSummaries() {
-        const useFactor = document.getElementById("use-factor-cb") ? document.getElementById("use-factor-cb").checked : false;
+        const factorEl = getEl("use-factor-cb");
+        const useFactor = factorEl ? factorEl.checked : false;
 
         const materialSummaryMap = {};
         const edgebandSummaryMap = {};
@@ -396,13 +416,15 @@ document.addEventListener("DOMContentLoaded", () => {
         }
     });
 
-    const cb = document.getElementById("use-factor-cb");
+    const cb = getEl("use-factor-cb");
     if (cb) {
         cb.addEventListener("change", renderSummaries);
     }
 
-    const exportBtn = document.getElementById("export-all-btn");
-    const exportMenu = document.getElementById("export-all-menu");
+    const exportBtn = getEl("export-all-btn");
+    const exportMenu = getEl("export-all-menu");
+    const exportAllCsv = getEl("export-all-csv");
+    const exportAllXlsx = getEl("export-all-xlsx");
 
     if (exportBtn && exportMenu) {
         exportBtn.addEventListener("click", (e) => {
@@ -412,89 +434,28 @@ document.addEventListener("DOMContentLoaded", () => {
         });
 
         // Combined CSV logic
-        document.getElementById("export-all-csv").addEventListener("click", () => {
-            const delim = window.AVL_CSV ? window.AVL_CSV.getDelimiter() : ";";
-            let csv = "";
-            window.summaryTables.forEach(t => {
-                csv += `--- ${window.AVL_LANG.t("section."+t.name.split(" ")[0].toLowerCase()) || t.name} ---\n`;
-                const cols = t.instance.getColumnDefinitions();
-                const headers = cols.map(c => c.title);
-                const fields = cols.map(c => c.field);
-                
-                csv += headers.map(h => `"${h}"`).join(delim) + "\n";
-                
-                const data = t.instance.getData();
-                data.forEach(row => {
-                    const line = fields.map(f => {
-                        let val = row[f];
-                        if (val == null) val = "";
-                        if (f === "SUMMARY" && typeof val === 'number') {
-                            // Use unit-aware formatting for CSV export too
-                            const u = row.UNIT || '';
-                            val = window.AVL_UNITS ? window.AVL_UNITS.formatSummary(val, u) : 
-                                  ((u === "pc") ? Math.round(val) : val.toFixed(3) + (u ? ' ' + u : ''));
-                        } else if (typeof val === 'number') {
-                            val = val.toFixed(3);
-                        }
-                        return `"${val}"`;
-                    }).join(delim);
-                    csv += line + "\n";
-                });
-                csv += "\n";
+        if (exportAllCsv) {
+            exportAllCsv.addEventListener("click", () => {
+                const sections = (window.summaryTables || []).map(t => ({ title: t.name, table: t.instance }));
+                if (sections.length > 0 && window.AVL_CSV) {
+                    window.AVL_CSV.exportMultipleTables(sections, "All_Summaries.csv", { omitSingleTitle: false });
+                }
+                exportMenu.classList.remove("show");
+                exportBtn.classList.remove("active");
             });
-
-            const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
-            const link = document.createElement("a");
-            if (link.download !== undefined) {
-                const url = URL.createObjectURL(blob);
-                link.setAttribute("href", url);
-                link.setAttribute("download", "All_Summaries.csv");
-                link.style.visibility = 'hidden';
-                document.body.appendChild(link);
-                link.click();
-                document.body.removeChild(link);
-            }
-            exportMenu.classList.remove("show");
-            exportBtn.classList.remove("active");
-        });
+        }
 
         // Combined XLSX logic
-        document.getElementById("export-all-xlsx").addEventListener("click", () => {
-            if (typeof XLSX !== 'undefined') {
-                const wb = XLSX.utils.book_new();
-                
-                window.summaryTables.forEach(t => {
-                    const cols = t.instance.getColumnDefinitions();
-                    const data = t.instance.getData();
-                    
-                    const sheetData = data.map(row => {
-                        const newRow = {};
-                        cols.forEach(c => {
-                            let val = row[c.field];
-                            if (typeof val === 'number') {
-                                val = (row.UNIT === "pc") ? Math.round(val) : parseFloat(val.toFixed(3));
-                            }
-                            if (c.field === "SUMMARY" && row.UNIT) {
-                                newRow[`SUMMARY (${row.UNIT})`] = val;
-                            } else {
-                                newRow[c.title] = val != null ? val : "";
-                            }
-                        });
-                        return newRow;
-                    });
-                    
-                    const ws = XLSX.utils.json_to_sheet(sheetData);
-                    let sheetName = window.AVL_LANG.t("section."+t.name.split(" ")[0].toLowerCase()) || t.name;
-                    XLSX.utils.book_append_sheet(wb, ws, sheetName.substring(0, 31)); // Max length 31
-                });
-
-                XLSX.writeFile(wb, "All_Summaries.xlsx");
-            } else {
-                alert("Excel export library not loaded.");
-            }
-            exportMenu.classList.remove("show");
-            exportBtn.classList.remove("active");
-        });
+        if (exportAllXlsx) {
+            exportAllXlsx.addEventListener("click", () => {
+                const sections = (window.summaryTables || []).map(t => ({ title: t.name, table: t.instance }));
+                if (sections.length > 0 && window.AVL_CSV) {
+                    window.AVL_CSV.exportMultipleTablesXLSX(sections, "All_Summaries.xlsx");
+                }
+                exportMenu.classList.remove("show");
+                exportBtn.classList.remove("active");
+            });
+        }
     }
 
     // Close export menus on click outside

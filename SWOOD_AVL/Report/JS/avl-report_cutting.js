@@ -1,6 +1,80 @@
 // avl-report_cutting.js — AV-Line Cutting Optimization Engine + Interactive Cut List
 (function () {
 
+const CUTTING_JS_BASE = (() => {
+    try {
+        let src = document.currentScript && document.currentScript.src;
+        if (!src) {
+            const scripts = document.querySelectorAll('script[src*="avl-report_cutting.js"]');
+            if (scripts.length) src = scripts[scripts.length - 1].src;
+        }
+        if (src) {
+            const clean = src.split('?')[0].split('#')[0];
+            const idx = clean.lastIndexOf('/');
+            if (idx !== -1) return clean.slice(0, idx + 1);
+        }
+    } catch (e) { /* ignore */ }
+    return 'https://av-line.github.io/SWOOD_AVL/Report/JS/';
+})();
+
+const _scriptPromises = new Map();
+function loadScriptOnce(src, checkFn) {
+    if (typeof checkFn === 'function' && checkFn()) return Promise.resolve();
+    if (window.AVL_OFFLINE_MODE) return Promise.resolve();
+    if (_scriptPromises.has(src)) return _scriptPromises.get(src);
+
+    const p = new Promise((resolve, reject) => {
+        const el = document.createElement('script');
+        el.charset = 'UTF-8';
+        el.src = src;
+        el.onload = () => resolve();
+        el.onerror = () => {
+            _scriptPromises.delete(src);
+            reject(new Error('Failed to load ' + src));
+        };
+        document.head.appendChild(el);
+    });
+    _scriptPromises.set(src, p);
+    return p;
+}
+
+function ensurePrintDependencies(needPlan, needLabels) {
+    const tasks = [];
+    if (needPlan || needLabels) {
+        tasks.push(loadScriptOnce(
+            'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js',
+            () => !!(window.jspdf || typeof window.jsPDF !== 'undefined')
+        ));
+        tasks.push(loadScriptOnce(
+            CUTTING_JS_BASE + 'avl-report_cutting-pdf.js',
+            () => !!window.AVL_CUTTING_PDF
+        ));
+    }
+    if (needLabels) {
+        tasks.push(loadScriptOnce(
+            'https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js',
+            () => typeof window.QRCode !== 'undefined'
+        ));
+        tasks.push(loadScriptOnce(
+            CUTTING_JS_BASE + 'avl-report_labels.js',
+            () => typeof window.generatePDFLabels === 'function'
+        ));
+    }
+    return Promise.all(tasks);
+}
+
+function ensurePrintOverlay() {
+    let overlay = document.getElementById('print-overlay');
+    if (overlay) return overlay;
+    if (!document.body) return null;
+    overlay = document.createElement('div');
+    overlay.id = 'print-overlay';
+    overlay.style.cssText = 'display:none;position:fixed;inset:0;z-index:10000;background:rgba(0,0,0,0.55);align-items:center;justify-content:center;flex-direction:column;gap:14px;color:#fff;font-family:inherit;font-size:1.1rem;';
+    overlay.innerHTML = '<span class="material-symbols-rounded" style="font-size:48px;animation:spin 1s linear infinite;">autorenew</span><span id="print-overlay-msg" data-i18n="pdf.loading">' + t('pdf.loading') + '</span>';
+    document.body.appendChild(overlay);
+    return overlay;
+}
+
 const COLORS = [
     'var(--color-cab-0)','var(--color-cab-1)','var(--color-cab-2)','var(--color-cab-3)','var(--color-cab-4)',
     'var(--color-cab-5)','var(--color-cab-6)','var(--color-cab-7)','var(--color-cab-8)','var(--color-cab-9)',
@@ -971,6 +1045,13 @@ function renderPrintDropdown() {
     });
 
     const hasPlanWork = opts.includePlan || opts.includeCover;
+    if (hasPlanWork && !window.AVL_CUTTING_PDF && !window.AVL_OFFLINE_MODE) {
+        ensurePrintDependencies(true, false).then(() => {
+            if (window.AVL_CUTTING_PDF && document.getElementById('print-stat-wrap')) {
+                renderPrintDropdown();
+            }
+        }).catch(() => {});
+    }
     const planPages = (hasPlanWork && window.AVL_CUTTING_PDF)
         ? window.AVL_CUTTING_PDF.estimatePageCount(ctx)
         : 0;
@@ -1095,6 +1176,8 @@ async function executeCuttingPrint() {
     const wantsLabels = ctx.includeLabels;
 
     try {
+        ensurePrintOverlay();
+        await ensurePrintDependencies(wantsPlan, wantsLabels);
         if (wantsPlan) {
             if (!window.AVL_CUTTING_PDF) {
                 alert('Cutting PDF engine is not loaded.');
@@ -1530,12 +1613,168 @@ function ensureCuttingDoneStyles() {
         .cut-row.done-row:hover { opacity: 0.95; background: var(--color-hover-secondary); }
         .cut-row.done-row .cut-dname { text-decoration: line-through; color: var(--color-text-secondary); }
         .cut-row.done-row.selected { opacity: 1; }
+
+        /* Print button & dropdown inside stats bar (self-bootstrapped for legacy cutting.html) */
+        .print-stat-wrap {
+            margin-left: auto;
+            position: relative;
+            display: flex;
+            align-items: stretch;
+        }
+        .print-stat-btn {
+            display: flex;
+            flex-direction: row;
+            align-items: center;
+            gap: 6px;
+            padding: 7px 12px;
+            border-radius: 2px;
+            background: var(--color-bg-sidebar);
+            border: 1px solid var(--color-bg-secondary);
+            color: var(--color-text-primary);
+            font-family: inherit;
+            font-size: 0.88rem;
+            font-weight: 600;
+            cursor: pointer;
+            user-select: none;
+            transition: border-color 0.15s, background 0.15s, box-shadow 0.15s, color 0.15s;
+        }
+        .print-stat-btn:hover,
+        .print-stat-btn.open {
+            border-color: var(--color-active-primary);
+            background: var(--color-hover-secondary);
+            color: var(--color-active-primary);
+        }
+        .print-stat-btn.open {
+            box-shadow: 0 0 0 2px rgba(0,153,217,0.15);
+        }
+        .print-stat-btn .material-symbols-rounded { font-size: 20px; }
+        .print-stat-btn .print-chevron {
+            font-size: 18px;
+            transition: transform 0.15s;
+            margin-right: -3px;
+        }
+        .print-stat-btn.open .print-chevron { transform: rotate(180deg); }
+        .print-dropdown-menu {
+            position: absolute;
+            top: calc(100% + 6px);
+            right: 0;
+            z-index: 500;
+            width: 320px;
+            display: none;
+            flex-direction: column;
+            background: var(--color-bg-sidebar);
+            border: 1px solid var(--color-border-hr);
+            box-shadow: 0 10px 28px rgba(0,0,0,0.24);
+            border-radius: 2px;
+            overflow: hidden;
+            color: var(--color-text-primary);
+        }
+        .print-dropdown-menu.open { display: flex; }
+        .print-dd-section {
+            padding: 10px 12px;
+            border-bottom: 1px solid var(--color-bg-secondary);
+            display: flex;
+            flex-direction: column;
+            gap: 7px;
+        }
+        .print-dd-title {
+            font-size: 0.7rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+            color: var(--color-text-placeholder);
+        }
+        .print-scope-group {
+            display: flex;
+            gap: 6px;
+        }
+        .print-scope-btn {
+            flex: 1;
+            padding: 6px 8px;
+            border-radius: 2px;
+            border: 1px solid var(--color-bg-secondary);
+            background: var(--color-bg-primary);
+            color: var(--color-text-primary);
+            font-family: inherit;
+            font-size: 0.8rem;
+            font-weight: 600;
+            cursor: pointer;
+            text-align: center;
+            transition: all 0.15s;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .print-scope-btn:hover:not(.active) { border-color: var(--color-active-primary); }
+        .print-scope-btn.active {
+            background: var(--color-active-primary);
+            border-color: var(--color-active-primary);
+            color: #fff;
+        }
+        .print-opt-row {
+            display: flex;
+            align-items: flex-start;
+            gap: 8px;
+            padding: 4px 4px;
+            border-radius: 2px;
+            cursor: pointer;
+            user-select: none;
+            font-size: 0.82rem;
+            line-height: 1.3;
+            transition: background 0.12s;
+        }
+        .print-opt-row:hover { background: var(--color-hover-secondary); }
+        .print-opt-row.disabled { opacity: 0.45; cursor: not-allowed; }
+        .print-opt-row input[type="checkbox"] {
+            margin-top: 2px;
+            width: 15px;
+            height: 15px;
+            flex-shrink: 0;
+            accent-color: var(--color-active-primary);
+            cursor: pointer;
+        }
+        .print-opt-text { display: flex; flex-direction: column; gap: 1px; }
+        .print-opt-hint {
+            font-size: 0.72rem;
+            color: var(--color-text-placeholder);
+        }
+        .print-dd-footer {
+            padding: 10px 12px;
+            background: var(--color-bg-primary);
+        }
+        .print-go-btn {
+            width: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 7px;
+            padding: 9px 12px;
+            background: var(--color-active-primary);
+            color: #fff;
+            border: none;
+            border-radius: 2px;
+            font-family: inherit;
+            font-size: 0.85rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: opacity 0.15s;
+        }
+        .print-go-btn:hover:not(:disabled) { opacity: 0.88; }
+        .print-go-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+        .print-go-btn .material-symbols-rounded { font-size: 18px; }
+        @keyframes spin { to { transform: rotate(360deg); } }
     `;
     document.head.appendChild(st);
 }
 
 document.addEventListener('DOMContentLoaded',()=>{
     ensureCuttingDoneStyles();
+    ensurePrintOverlay();
+    ensurePrintDependencies(true, true).then(() => {
+        if (_st.lastResult && document.getElementById('print-stat-wrap')) {
+            renderPrintDropdown();
+        }
+    }).catch(() => {});
     // Restore cut-done state from embedded file snapshot (if tabledata.js was saved)
     if (window.AVL_SAVE) window.AVL_SAVE.restoreAll();
 

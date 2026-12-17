@@ -6,14 +6,10 @@ document.addEventListener("DOMContentLoaded", () => {
     window.summaryTables = [];
 
     function getMaterialColumns() {
-        let w = {};
-        const el = getEl("material-summary-table");
-        if (el && el.dataset.colWidths) { try { w = JSON.parse(el.dataset.colWidths); } catch(e) {} }
-        
         return [
-            { title: window.AVL_LANG.t("th.matref"), field: "PAN_MATREF", width: w["PAN_MATREF"] || undefined },
-            { title: window.AVL_LANG.t("th.matdesc"), field: "PAN_MATDESC", width: w["PAN_MATDESC"] || undefined },
-            { title: window.AVL_LANG.t("th.thickness"), field: "PAN_MAT_T", width: w["PAN_MAT_T"] || undefined },
+            { title: window.AVL_LANG.t("th.matref"), field: "PAN_MATREF", minWidth: 160, widthGrow: 1.2 },
+            { title: window.AVL_LANG.t("th.matdesc"), field: "PAN_MATDESC", minWidth: 240, widthGrow: 2.5 },
+            { title: window.AVL_LANG.t("th.thickness"), field: "PAN_MAT_T", width: 110, minWidth: 96, widthGrow: 0, hozAlign: "center" },
             { 
                title: window.AVL_LANG.t("th.summary"), 
                field: "SUMMARY", 
@@ -30,24 +26,23 @@ document.addEventListener("DOMContentLoaded", () => {
                    const valFormat = (u === "pc") ? Math.round(v) : (parseFloat(v) || 0).toFixed(3);
                    return valFormat + (u ? " " + u : "");
                },
-               width: w["SUMMARY"] || undefined
+               width: 150,
+               minWidth: 130,
+               widthGrow: 0,
+               hozAlign: "right"
             }
         ];
     }
 
     function getEdgebandColumns() {
-        let w = {};
-        const el = getEl("edgeband-summary-table");
-        if (el && el.dataset.colWidths) { try { w = JSON.parse(el.dataset.colWidths); } catch(e) {} }
-        
         return [
-            { title: window.AVL_LANG.t("th.ebref"), field: "EB REF", width: w["EB REF"] || undefined },
-            { title: window.AVL_LANG.t("th.ebdesc"), field: "EB Description", width: w["EB Description"] || undefined },
-            { title: window.AVL_LANG.t("th.ebthickness"), field: "EB Thickness", width: w["EB Thickness"] || undefined },
+            { title: window.AVL_LANG.t("th.ebref"), field: "EB REF", minWidth: 160, widthGrow: 1.2 },
+            { title: window.AVL_LANG.t("th.ebdesc"), field: "EB Description", minWidth: 240, widthGrow: 2.5 },
+            { title: window.AVL_LANG.t("th.ebthickness"), field: "EB Thickness", width: 120, minWidth: 100, widthGrow: 0, hozAlign: "center" },
             { 
                title: window.AVL_LANG.t("th.summary"), 
                field: "SUMMARY", 
-               formatter: function(cell) {
+               formatter: function(cell) { 
                    const v = parseFloat(cell.getValue()) || 0;
                    if (window.AVL_UNITS) return '<b>' + window.AVL_UNITS.formatLengthFromLM(v) + '</b>';
                    return "<b>" + v.toFixed(3) + " lm</b>";
@@ -57,20 +52,19 @@ document.addEventListener("DOMContentLoaded", () => {
                    if (window.AVL_UNITS) return window.AVL_UNITS.formatLengthFromLM(num);
                    return num.toFixed(3) + " lm";
                },
-               width: w["SUMMARY"] || undefined
+               width: 150,
+               minWidth: 130,
+               widthGrow: 0,
+               hozAlign: "right"
             }
         ];
     }
 
     function getLaminateColumns() {
-        let w = {};
-        const el = getEl("laminate-summary-table");
-        if (el && el.dataset.colWidths) { try { w = JSON.parse(el.dataset.colWidths); } catch(e) {} }
-        
         return [
-            { title: window.AVL_LANG.t("th.lamref"), field: "LAM REF", width: w["LAM REF"] || undefined },
-            { title: window.AVL_LANG.t("th.lamdesc"), field: "LAM Description", width: w["LAM Description"] || undefined },
-            { title: window.AVL_LANG.t("th.lamthickness"), field: "LAM Thickness", width: w["LAM Thickness"] || undefined },
+            { title: window.AVL_LANG.t("th.lamref"), field: "LAM REF", minWidth: 160, widthGrow: 1.2 },
+            { title: window.AVL_LANG.t("th.lamdesc"), field: "LAM Description", minWidth: 240, widthGrow: 2.5 },
+            { title: window.AVL_LANG.t("th.lamthickness"), field: "LAM Thickness", width: 120, minWidth: 100, widthGrow: 0, hozAlign: "center" },
             { 
                title: window.AVL_LANG.t("th.summary"), 
                field: "SUMMARY", 
@@ -87,7 +81,10 @@ document.addEventListener("DOMContentLoaded", () => {
                    const valFormat = (u === "pc") ? Math.round(v) : (parseFloat(v) || 0).toFixed(3);
                    return valFormat + (u ? " " + u : "");
                },
-               width: w["SUMMARY"] || undefined
+               width: 150,
+               minWidth: 130,
+               widthGrow: 0,
+               hozAlign: "right"
             }
         ];
     }

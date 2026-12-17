@@ -428,12 +428,26 @@ body {
       .modal-nav-btn:disabled { opacity: 0.4; cursor: not-allowed; border-color: var(--color-bg-secondary); box-shadow: none; }
 
 
-/* Edge Icons */
+/* Edge Icons & Selected Row Contrast (higher specificity overrides legacy inline HTML styles) */
+.tabulator .tabulator-cell.edge-icon-cell {
+  padding: 4px 2px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.tabulator .tabulator-cell.edge-icon-cell svg {
+  flex-shrink: 0;
+}
 .tabulator .tabulator-cell.edge-icon-cell svg .solid-edge {
   stroke: var(--color-active-primary);
 }
-.tabulator-row.tabulator-selected .tabulator-cell.edge-icon-cell svg .solid-edge {
-  stroke: var(--color-text-primary) !important;
+body .tabulator .tabulator-row.tabulator-selected .tabulator-cell.edge-icon-cell svg .solid-edge,
+body .tabulator .tabulator-row.tabulator-selected .tabulator-cell.edge-icon-cell svg .dashed-edge {
+  stroke: var(--color-sel-row-text, #000000) !important;
+}
+body .tabulator .tabulator-row.tabulator-selected .component-filename,
+body .tabulator .tabulator-row.tabulator-selected .raw-dimension {
+  color: var(--color-sel-row-text, #000000) !important;
 }
 
 /* Fitting Image Cells */

@@ -96,17 +96,15 @@ document.addEventListener("DOMContentLoaded", () => {
 
     // 3. Initialize Cabinets Base Table
     const getCabinetColumns = () => {
-        let w = {};
-        const el = getEl("cabinets-table");
-        if (el && el.dataset.colWidths) { try { w = JSON.parse(el.dataset.colWidths); } catch(e) {} }
-        
         const imgPath = window.AVL_OFFLINE_MODE ? '_SOURCE/IMG/Cabs/' : '../IMG/Cabs/';
 
         return [
         {
             title: window.AVL_LANG && window.AVL_LANG.t ? window.AVL_LANG.t("th.cabsnr") : "SNR_CAB",
             field: "SNR_CAB",
-            width: w["SNR_CAB"] || 110,
+            width: 100,
+            minWidth: 90,
+            widthGrow: 0,
             sorter: (a, b) => {
                 if (a === b) return 0;
                 if (a === "") return 1;
@@ -123,7 +121,8 @@ document.addEventListener("DOMContentLoaded", () => {
         {
             title: window.AVL_LANG && window.AVL_LANG.t ? window.AVL_LANG.t("th.desc") : "Description",
             field: "DESCRIPTION_CAB",
-            width: w["DESCRIPTION_CAB"] || undefined,
+            minWidth: 220,
+            widthGrow: 2,
             formatter: (cell) => {
                 const row = cell.getRow().getData();
                 const desc = row.DESCRIPTION_CAB || "";
@@ -131,11 +130,13 @@ document.addEventListener("DOMContentLoaded", () => {
                 return `<strong>${desc}</strong><br/><span style="color:var(--color-text-placeholder); font-size: 0.85em;">${fn}</span>`;
             }
         },
-        { title: window.AVL_LANG && window.AVL_LANG.t ? window.AVL_LANG.t("th.quantity") : "Qty", field: "QTY", width: w["QTY"] || 80, hozAlign: "center" },
+        { title: window.AVL_LANG && window.AVL_LANG.t ? window.AVL_LANG.t("th.quantity") : "Qty", field: "QTY", width: 80, minWidth: 72, widthGrow: 0, hozAlign: "center" },
         {
             title: window.AVL_LANG && window.AVL_LANG.t ? window.AVL_LANG.t("th.thumbnail") : "Thumbnail",
             field: "FILENAME",
-            width: w["FILENAME"] || 320,
+            width: 240,
+            minWidth: 180,
+            widthGrow: 0,
             hozAlign: "center",
             headerSort: false,
             formatter: (cell) => {
@@ -144,7 +145,7 @@ document.addEventListener("DOMContentLoaded", () => {
                 return `<img src="${imgPath}${fn}_CAB.jpg" style="max-height:140px; margin-top:5px; border-radius:4px;" onerror="this.style.display='none'" />`;
             }
         },
-        { title: window.AVL_LANG && window.AVL_LANG.t ? window.AVL_LANG.t("th.comment") : "Comment", field: "COMMENT_CAB", width: w["COMMENT_CAB"] || undefined }
+        { title: window.AVL_LANG && window.AVL_LANG.t ? window.AVL_LANG.t("th.comment") : "Comment", field: "COMMENT_CAB", minWidth: 160, widthGrow: 1.5 }
     ];
     };
 
@@ -227,7 +228,27 @@ document.addEventListener("DOMContentLoaded", () => {
         }
     };
 
-    // Panel Details Logic (Supports Cabinet & Component views)
+    const setThumbWithFallback = (imgEl, subPath) => {
+        if (!imgEl || !subPath) return;
+        const candidates = window.AVL_OFFLINE_MODE
+            ? [`_SOURCE/IMG/${subPath}`, `_SOURCE_ASSETS/IMG/${subPath}`]
+            : [`../IMG/${subPath}`, `../../_SOURCE_ASSETS/IMG/${subPath}`];
+        let idx = 0;
+        imgEl.onload = () => {
+            imgEl.style.display = 'block';
+        };
+        imgEl.onerror = () => {
+            idx++;
+            if (idx < candidates.length) {
+                imgEl.src = candidates[idx];
+            } else {
+                imgEl.style.display = 'none';
+            }
+        };
+        imgEl.src = candidates[0];
+    };
+
+    // Panel Details Logic (Supports Cabinet, Fitting & Component views)
     const updatePanelDetails = (data) => {
         const cabGroup = getEl('cabinet-info-group');
         const compGroup = getEl('component-info-group') || getEl('panel-info-group');
@@ -251,30 +272,116 @@ document.addEventListener("DOMContentLoaded", () => {
                 if (getEl('cab-detail-qty')) getEl('cab-detail-qty').innerText = currentCabinetData.QTY || '-';
                 if (getEl('cab-detail-file')) getEl('cab-detail-file').innerText = currentCabinetData.FILENAME || '-';
                 if (getEl('cab-detail-comment')) getEl('cab-detail-comment').innerText = currentCabinetData.COMMENT_CAB || '-';
+                if (thumbImg) {
+                    thumbImg.style.transform = '';
+                    if (currentCabinetData.FILENAME) {
+                        setThumbWithFallback(thumbImg, `Cabs/${currentCabinetData.FILENAME}_CAB.jpg`);
+                    } else {
+                        thumbImg.style.display = 'none';
+                    }
+                }
             }
             cabGroup.style.display = 'flex';
-            if (thumbImg) thumbImg.src = window.AVL_OFFLINE_MODE ? `_SOURCE/IMG/Cabs/${currentCabinetData ? currentCabinetData.FILENAME : ''}_CAB.jpg` : `../IMG/Cabs/${currentCabinetData ? currentCabinetData.FILENAME : ''}_CAB.jpg`;
             return;
         }
 
-        // SHOW COMPONENT INFO (Component selected)
-        header.innerText = t("ui.partinfo") || "Part Info";
-        if (getEl('panel-detail-mat')) getEl('panel-detail-mat').innerText = data.PAN_MATREF || '-';
-        if (getEl('panel-detail-grain')) getEl('panel-detail-grain').innerText = data.PAN_GRAIN || '-';
-        if (getEl('panel-detail-edges')) getEl('panel-detail-edges').innerText = data.PAN_EBCOUNT || '-';
+        if (data._type === 'FITTING') {
+            // SHOW FITTING INFO
+            if (fitGroup) fitGroup.style.display = 'flex';
+            header.innerText = t("ui.fitinfo") || "Fitting Info";
+            if (getEl('fit-detail-file')) getEl('fit-detail-file').innerText = data.FILENAME || '-';
+            if (getEl('fit-detail-supplier')) getEl('fit-detail-supplier').innerText = data.SUPPLIER || '-';
+            if (getEl('fit-detail-code')) getEl('fit-detail-code').innerText = data.SUPPLIERCODE || '-';
+            if (getEl('fit-detail-desc-ext')) getEl('fit-detail-desc-ext').innerText = data.DESCRIPTION_EXTENDED || '-';
+            if (thumbImg) {
+                thumbImg.style.transform = 'scale(1.3)';
+                setThumbWithFallback(thumbImg, `Fittings/${data.FILENAME}_Fitting.jpg`);
+            }
+            return;
+        }
+
+        // SHOW COMPONENT INFO (Production Parts)
+        header.innerText = t("ui.compinfo") || "Component Info";
+        if (getEl('detail-eb-l')) getEl('detail-eb-l').innerText = data.PAN_EBL_MATREF || '-';
+        if (getEl('detail-eb-r')) getEl('detail-eb-r').innerText = data.PAN_EBR_MATREF || '-';
+        if (getEl('detail-eb-f')) getEl('detail-eb-f').innerText = data.PAN_EBF_MATREF || '-';
+        if (getEl('detail-eb-b')) getEl('detail-eb-b').innerText = data.PAN_EBB_MATREF || '-';
+        if (getEl('detail-lam-o')) getEl('detail-lam-o').innerText = data.PAN_LAMTOP_MATREF || '-';
+        if (getEl('detail-lam-u')) getEl('detail-lam-u').innerText = data.PAN_LAMBOT_MATREF || '-';
+
+        let cncA = '-', cncB = '-';
+        getArray(data.PROGRAMS).forEach(p => {
+            if (p && p.PROG_PHASENAME === 'A') cncA = p.PROG_FILENAME || '-';
+            if (p && p.PROG_PHASENAME === 'B') cncB = p.PROG_FILENAME || '-';
+        });
+        if (getEl('detail-cnc-a')) getEl('detail-cnc-a').innerText = cncA;
+        if (getEl('detail-cnc-b')) getEl('detail-cnc-b').innerText = cncB;
+
+        if (getEl('comp-detail-comment')) getEl('comp-detail-comment').innerText = data.COMMENT || '—';
 
         compGroup.style.display = 'flex';
-        const imgFolder = window.AVL_OFFLINE_MODE ? '_SOURCE/IMG/' : '../IMG/';
         if (thumbImg) {
-            if (data._type === 'FITTING') thumbImg.src = `${imgFolder}Fittings/${data.FILENAME}_Fitting.jpg`;
-            else thumbImg.src = `${imgFolder}Labels/${data.FILENAME}_Label.jpg`;
+            thumbImg.style.transform = '';
+            setThumbWithFallback(thumbImg, `Labels/${data.FILENAME}_Label.jpg`);
         }
     };
 
+    const getViewer = () => (window.getAVLViewer ? window.getAVLViewer('cabinets') : null);
+
+    // Reverse Selection Listener (FROM 3D VIEWER -> TABLE)
+    const handleCabinetComponentSelected = (name) => {
+        if (!componentsTable || isSyncing) return;
+        isSyncing = true;
+        try {
+            if (!name) {
+                componentsTable.deselectRow();
+                updatePanelDetails(null);
+                return;
+            }
+            const rows = componentsTable.getRows("active");
+            const query = String(name).toLowerCase();
+            const segments = query.split('/').map(s => s.replace(/-\d+$/, ''));
+            const lastBase = segments[segments.length - 1] || '';
+
+            let target = rows.find(r => {
+                const fn = String(r.getData().FILENAME || '').toLowerCase();
+                return fn && fn === lastBase;
+            });
+            if (!target) {
+                target = rows.find(r => {
+                    const fn = String(r.getData().FILENAME || '').toLowerCase();
+                    return fn && segments.includes(fn);
+                });
+            }
+            if (!target) {
+                target = rows.find(r => {
+                    const fn = String(r.getData().FILENAME || '').toLowerCase();
+                    return fn && (query.includes(fn) || fn.includes(query));
+                });
+            }
+
+            if (target) {
+                if (!target.isSelected()) {
+                    componentsTable.deselectRow();
+                    target.select();
+                }
+                try { target.scrollTo("center", true); } catch (e) {}
+                updatePanelDetails(target.getData());
+            } else {
+                componentsTable.deselectRow();
+                updatePanelDetails(null);
+            }
+        } finally {
+            isSyncing = false;
+        }
+    };
+    window.onComponentSelected = handleCabinetComponentSelected;
+    const initialViewer = getViewer();
+    if (initialViewer && initialViewer.setOnComponentSelected) {
+        initialViewer.setOnComponentSelected(handleCabinetComponentSelected);
+    }
+
     const getComponentColumns = () => {
-        let w = {};
-        const el = getEl("detail-components-table");
-        if (el && el.dataset.colWidths) { try { w = JSON.parse(el.dataset.colWidths); } catch(e) {} }
         const t = (...args) => window.AVL_LANG && window.AVL_LANG.t ? window.AVL_LANG.t(...args) : args[0];
         const fmtDimDownload = (v) => (v !== '' && v != null) ? (window.AVL_UNITS ? window.AVL_UNITS.formatDim(v) : v) : '';
 
@@ -283,19 +390,22 @@ document.addEventListener("DOMContentLoaded", () => {
                 title: t("th.desc"),
                 titleDownload: t("th.desc"),
                 field: "DESCRIPTION",
-                width: w["DESCRIPTION"] || undefined,
+                minWidth: 140,
+                widthGrow: 1,
                 formatter: (cell) => {
                     const row = cell.getRow().getData();
                     return `<strong>${row.DESCRIPTION || ''}</strong><br/><span class="component-filename" style="font-size: 0.85em;">${row.FILENAME || ''}</span>`;
                 }
             },
             { title: t("th.panelid"), field: "FILENAME", visible: false, download: true },
-            { title: t("th.quantity"), field: "QTY", width: w["QTY"] || 60, hozAlign: "center", sorter: "number" },
-            { title: t("th.matref"), field: "PAN_MATREF", width: w["PAN_MATREF"] || 120 },
+            { title: t("th.quantity"), field: "QTY", width: 80, minWidth: 78, widthGrow: 0, hozAlign: "center", sorter: "number" },
+            { title: t("th.matref"), field: "PAN_MATREF", width: 106, minWidth: 98, widthGrow: 0 },
             {
                 title: t("th.length"),
                 field: "PAN_LWEB",
-                width: w["PAN_LWEB"] || 80,
+                width: 74,
+                minWidth: 72,
+                widthGrow: 0,
                 hozAlign: "center",
                 sorter: "number",
                 formatter: (cell) => {
@@ -313,7 +423,9 @@ document.addEventListener("DOMContentLoaded", () => {
             {
                 title: t("th.width"),
                 field: "PAN_WWEB",
-                width: w["PAN_WWEB"] || 80,
+                width: 74,
+                minWidth: 72,
+                widthGrow: 0,
                 hozAlign: "center",
                 sorter: "number",
                 formatter: (cell) => {
@@ -331,7 +443,9 @@ document.addEventListener("DOMContentLoaded", () => {
             {
                 title: t("th.thickness"),
                 field: "PAN_TWL",
-                width: w["PAN_TWL"] || 70,
+                width: 70,
+                minWidth: 68,
+                widthGrow: 0,
                 hozAlign: "center",
                 sorter: "number",
                 formatter: (cell) => {
@@ -345,7 +459,37 @@ document.addEventListener("DOMContentLoaded", () => {
                 },
                 accessorDownload: fmtDimDownload
             },
-            { title: t("th.rawthickness"), field: "PAN_STT", visible: false, download: true, accessorDownload: fmtDimDownload }
+            { title: t("th.rawthickness"), field: "PAN_STT", visible: false, download: true, accessorDownload: fmtDimDownload },
+            {
+                title: t("th.edges"),
+                field: "PAN_EBCOUNT",
+                width: 78,
+                minWidth: 76,
+                widthGrow: 0,
+                hozAlign: "center",
+                vertAlign: "middle",
+                headerSort: true,
+                sorter: "number",
+                cssClass: "edge-icon-cell",
+                formatter: function(cell) {
+                    const data = cell.getRow().getData();
+                    const hasL = !!(data.PAN_EBL_NAME && data.PAN_EBL_NAME.trim());
+                    const hasR = !!(data.PAN_EBR_NAME && data.PAN_EBR_NAME.trim());
+                    const hasF = !!(data.PAN_EBF_NAME && data.PAN_EBF_NAME.trim());
+                    const hasB = !!(data.PAN_EBB_NAME && data.PAN_EBB_NAME.trim());
+
+                    if (!data.PAN_EBCOUNT && data.PAN_EBCOUNT !== "0" && data.PAN_EBCOUNT !== 0) return "";
+                    const s = 24, p = 2;
+                    function edge(x1, y1, x2, y2, active) {
+                        return active
+                            ? '<line class="solid-edge" x1="'+x1+'" y1="'+y1+'" x2="'+x2+'" y2="'+y2+'" stroke-width="2.5" stroke-linecap="round" stroke="currentColor"/>'
+                            : '<line class="dashed-edge" x1="'+x1+'" y1="'+y1+'" x2="'+x2+'" y2="'+y2+'" stroke="currentColor" stroke-width="1.2" stroke-dasharray="3 2" stroke-linecap="round" opacity="0.35"/>';
+                    }
+                    return '<svg width="'+s+'" height="'+s+'" viewBox="0 0 '+s+' '+s+'" xmlns="http://www.w3.org/2000/svg" style="display:block;margin:auto;">'
+                        + edge(p, p, s-p, p, hasB) + edge(p, s-p, s-p, s-p, hasF) + edge(p, p, p, s-p, hasL) + edge(s-p, p, s-p, s-p, hasR)
+                        + '</svg>';
+                }
+            }
         ];
     };
 
@@ -364,8 +508,30 @@ document.addEventListener("DOMContentLoaded", () => {
         }
 
         // Load 3D model
-        if (window.load3DModelForCabinet) {
-            window.load3DModelForCabinet(cabData.FILENAME);
+        const viewer = getViewer();
+        if (viewer) {
+            viewer.setOnComponentSelected(handleCabinetComponentSelected);
+            viewer.highlightComponentByName("");
+            requestAnimationFrame(() => viewer.resize());
+            setTimeout(() => viewer.resize(), 60);
+
+            const glbPrefix = window.AVL_OFFLINE_MODE ? '_SOURCE/GLB/' : '../GLB/';
+            viewer.loadGLBFromURL(cabData.FILENAME ? `${glbPrefix}${cabData.FILENAME}.glb` : '');
+        } else {
+            if (window.highlightComponentByName) window.highlightComponentByName("");
+            requestAnimationFrame(() => {
+                if (window.resizeViewer) window.resizeViewer();
+                else window.dispatchEvent(new Event('resize'));
+            });
+            setTimeout(() => {
+                if (window.resizeViewer) window.resizeViewer();
+                else window.dispatchEvent(new Event('resize'));
+            }, 60);
+
+            if (window.loadGLBFromURL) {
+                const glbPrefix = window.AVL_OFFLINE_MODE ? '_SOURCE/GLB/' : '../GLB/';
+                window.loadGLBFromURL(cabData.FILENAME ? `${glbPrefix}${cabData.FILENAME}.glb` : '');
+            }
         }
 
         // Set initial Panel Details to Cabinet Info
@@ -435,18 +601,39 @@ document.addEventListener("DOMContentLoaded", () => {
             componentsTable.on("rowSelectionChanged", (data, rows) => {
                 if (isSyncing) return;
                 isSyncing = true;
-                if (rows.length > 0) {
-                    const cdata = rows[0].getData();
-                    if (window.highlightComponentByName) window.highlightComponentByName(cdata.FILENAME);
-                    updatePanelDetails(cdata);
-                } else {
-                    if (window.highlightComponentByName) window.highlightComponentByName("");
-                    updatePanelDetails(null);
+                try {
+                    const v = getViewer();
+                    if (rows.length > 0) {
+                        const cdata = rows[0].getData();
+                        if (v) v.highlightComponentByName(cdata.FILENAME);
+                        else if (window.highlightComponentByName) window.highlightComponentByName(cdata.FILENAME);
+                        updatePanelDetails(cdata);
+                    } else {
+                        if (v) v.highlightComponentByName("");
+                        else if (window.highlightComponentByName) window.highlightComponentByName("");
+                        updatePanelDetails(null);
+                    }
+                } finally {
+                    isSyncing = false;
                 }
-                isSyncing = false;
+            });
+
+            // Toggle-off: clicking an already-selected row deselects it and clears highlight
+            let prevSelectedRowOnMouseDown = null;
+            componentsTable.on("rowMouseDown", (e, row) => {
+                prevSelectedRowOnMouseDown = row.isSelected() ? row : null;
+            });
+            componentsTable.on("rowClick", (e, row) => {
+                if (prevSelectedRowOnMouseDown === row && row.isSelected()) {
+                    row.deselect();
+                }
+                prevSelectedRowOnMouseDown = null;
             });
 
             updateDetailCount();
+            setTimeout(() => {
+                if (componentsTable) componentsTable.redraw(true);
+            }, 60);
         }
     };
 
@@ -550,6 +737,12 @@ document.addEventListener("DOMContentLoaded", () => {
         closeBtn.addEventListener('click', () => {
             if (detailView) detailView.style.display = 'none';
             if (masterView) masterView.style.display = 'flex';
+            const v = getViewer();
+            if (v) v.highlightComponentByName("");
+            else if (window.highlightComponentByName) window.highlightComponentByName("");
+            if (componentsTable) componentsTable.deselectRow();
+            currentCabinetData = null;
+            updatePanelDetails(null);
         });
     }
 });

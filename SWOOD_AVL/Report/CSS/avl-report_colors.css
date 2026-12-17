@@ -32,6 +32,7 @@
   --color-sel-row-bg: rgba(0, 153, 217, 0.14);
   --color-sel-row-hover: rgba(0, 153, 217, 0.22);
   --color-sel-row-border: rgba(0, 153, 217, 0.5);
+  --color-sel-row-text: #000000;
   --color-focus-ring: rgba(0, 153, 217, 0.2);
 
   /* Cabinet Color Palette */
@@ -75,6 +76,7 @@ body.dark-theme {
   --color-hover-primary: #0099d9;
   --color-hover-secondary: #333333;
   --color-active-primary: #0099d9;
+  --color-sel-row-text: #000000;
 
   --color-shadow: rgba(0, 0, 0, 0.3);
   --color-shadow-hover: rgba(0, 0, 0, 0.5);

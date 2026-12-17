@@ -69,32 +69,16 @@ document.addEventListener("DOMContentLoaded", () => {
 
     function getColumns(isLV) {
         const isSummarized = summaryCb ? summaryCb.checked : false;
-        let w = {};
-        const container = isLV ? (viewSec.querySelector('#data-table-lv') || document.getElementById("data-table-lv")) : tableEl;
-        if (container && container.dataset.colWidths) {
-            try { w = JSON.parse(container.dataset.colWidths); } catch (e) {}
-        }
-
-        const getWidthProps = (field, defaultGrow) => {
-            const val = w[field];
-            if (!val) return { widthGrow: defaultGrow };
-            if (val.endsWith("%")) {
-                const num = parseFloat(val);
-                if (field === "THUMBNAIL") {
-                    return { width: Math.max(55, Math.round(num * 10)) };
-                }
-                return { widthGrow: num };
-            }
-            return { width: parseInt(val) || undefined };
-        };
-
         const imgFolder = window.AVL_OFFLINE_MODE ? '_SOURCE/IMG/' : '../IMG/';
 
         const cols = [
-            Object.assign({
+            {
                 title: window.AVL_LANG.t("th.thumbnail"),
                 field: "_img",
                 mutator: function(value, data) { return data.FILENAME || ""; },
+                width: 72,
+                minWidth: 68,
+                widthGrow: 0,
                 hozAlign: "center",
                 vertAlign: "middle",
                 headerSort: false,
@@ -115,11 +99,13 @@ document.addEventListener("DOMContentLoaded", () => {
                     />`;
                 },
                 download: false
-            }, getWidthProps("THUMBNAIL", 8)),
-            Object.assign({
+            },
+            {
                 title: window.AVL_LANG.t("th.desc"),
                 titleDownload: window.AVL_LANG.t("th.desc"),
                 field: "DESCRIPTION",
+                minWidth: 200,
+                widthGrow: 2.5,
                 titleFormatter: function() {
                     return `${window.AVL_LANG.t("th.desc")}<br><span style="font-size:0.85em;font-weight:normal;opacity:0.85;">${window.AVL_LANG.t("th.descext")}</span>`;
                 },
@@ -130,17 +116,19 @@ document.addEventListener("DOMContentLoaded", () => {
                     if (!ext) return `<strong>${desc}</strong>`;
                     return `<strong>${desc}</strong><div style="margin-top:4px;"><span style="font-size:0.85em;color:var(--color-text-placeholder);">${ext}</span></div>`;
                 }
-            }, getWidthProps("DESCRIPTION", 35)),
+            },
             {
                 title: window.AVL_LANG.t("th.descext"),
                 field: "DESCRIPTION_EXTENDED",
                 visible: false,
                 download: true
             },
-            Object.assign({
+            {
                 title: window.AVL_LANG.t("th.supplier"),
                 titleDownload: window.AVL_LANG.t("th.supplier"),
                 field: "SUPPLIER",
+                minWidth: 130,
+                widthGrow: 1,
                 titleFormatter: function() {
                     return `${window.AVL_LANG.t("th.supplier")}<br><span style="font-size:0.85em;font-weight:normal;opacity:0.85;">${window.AVL_LANG.t("th.suppliercode")}</span>`;
                 },
@@ -151,29 +139,35 @@ document.addEventListener("DOMContentLoaded", () => {
                     if (!code) return sup;
                     return `<span>${sup}</span><div style="margin-top:4px;"><span style="font-size:0.85em;color:var(--color-text-placeholder);">${code}</span></div>`;
                 }
-            }, getWidthProps("SUPPLIER", 20)),
+            },
             {
                 title: window.AVL_LANG.t("th.suppliercode"),
                 field: "SUPPLIERCODE",
                 visible: false,
                 download: true
             },
-            Object.assign({
+            {
                 title: window.AVL_LANG.t("th.quantity"),
                 field: "QUANTITY",
+                width: 80,
+                minWidth: 74,
+                widthGrow: 0,
                 sorter: "number",
                 hozAlign: "center",
                 formatter: function(cell) {
                     const v = cell.getValue();
                     return `<strong>${v}</strong>`;
                 }
-            }, getWidthProps("QUANTITY", 10))
+            }
         ];
 
         if (isLV) {
-            cols.push(Object.assign({
+            cols.push({
                 title: window.AVL_LANG.t("th.length"),
                 field: "LENGTH",
+                width: 96,
+                minWidth: 88,
+                widthGrow: 0,
                 sorter: "number",
                 hozAlign: "center",
                 formatter: function(cell) {
@@ -184,7 +178,7 @@ document.addEventListener("DOMContentLoaded", () => {
                 accessorDownload: function(v) {
                     return (v !== '' && v != null) ? (window.AVL_UNITS ? window.AVL_UNITS.formatDim(v) : v) : '';
                 }
-            }, getWidthProps("LENGTH", 10)));
+            });
         }
 
         return cols;

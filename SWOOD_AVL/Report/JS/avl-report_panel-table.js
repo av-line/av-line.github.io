@@ -71,11 +71,6 @@ document.addEventListener("DOMContentLoaded", function() {
     }
 
     function getPanelColumns() {
-        let w = {};
-        if (tableEl && tableEl.dataset.colWidths) {
-            try { w = JSON.parse(tableEl.dataset.colWidths); } catch (e) {}
-        }
-
         const fmtDimDownload = (v) => (v !== '' && v != null) ? (window.AVL_UNITS ? window.AVL_UNITS.formatDim(v) : v) : '';
         
         return [
@@ -83,7 +78,9 @@ document.addEventListener("DOMContentLoaded", function() {
                 title: window.AVL_LANG.t("th.cabsnr"),
                 field: "SNR_CAB",
                 sorter: "alphanum",
-                width: w["SNR_CAB"] || undefined,
+                width: 76,
+                minWidth: 72,
+                widthGrow: 0,
                 formatter: function(cell) {
                     const row = cell.getRow().getData();
                     const snr = row.SNR_CAB || "";
@@ -91,11 +88,13 @@ document.addEventListener("DOMContentLoaded", function() {
                     return `<span style="display:inline-flex;align-items:center;gap:5px;">${_panelCabDot(color)}<span>${snr}</span></span>`;
                 }
             },
-            {title: window.AVL_LANG.t("th.cablist"), field: "SNR_CABList", sorter: "alphanum", width: w["SNR_CABList"] || undefined},
+            {title: window.AVL_LANG.t("th.cablist"), field: "SNR_CABList", sorter: "alphanum", width: 66, minWidth: 62, widthGrow: 0},
             {
                 title: window.AVL_LANG.t("th.desc"),
                 titleDownload: window.AVL_LANG.t("th.desc"),
                 field: "DESCRIPTION",
+                minWidth: 165,
+                widthGrow: 1.5,
                 titleFormatter: function() {
                     return window.AVL_LANG.t("th.desc") + '<br><span style="font-size: 0.85em; font-weight: normal; opacity: 0.85;">' + window.AVL_LANG.t("th.panelid") + '</span>';
                 },
@@ -118,13 +117,16 @@ document.addEventListener("DOMContentLoaded", function() {
                 field: "QTY",
                 sorter: "number",
                 hozAlign: "center",
-                width: w["QTY"] || undefined,
+                width: 76,
+                minWidth: 70,
+                widthGrow: 0,
                 mutator: function(value, data) { return data.QTY || data.QUANTITY || 1; }
             },
             {
                 title: window.AVL_LANG.t("th.matref"),
                 field: "PAN_MATREF",
-                width: w["PAN_MATREF"] || undefined,
+                minWidth: 145,
+                widthGrow: 1.2,
                 titleFormatter: function() {
                     return window.AVL_LANG.t("th.matref") + '<br><span style="font-size: 0.85em; font-weight: normal; opacity: 0.85;">' + window.AVL_LANG.t("th.matdesc") + '</span>';
                 },
@@ -147,7 +149,9 @@ document.addEventListener("DOMContentLoaded", function() {
                 field: "PAN_LWEB",
                 sorter: "number",
                 hozAlign: "center",
-                width: w["PAN_LWEB"] || undefined,
+                width: 86,
+                minWidth: 80,
+                widthGrow: 0,
                 titleFormatter: function() {
                     return window.AVL_LANG.t("th.length") + '<br><span style="font-size: 0.85em; font-weight: normal; opacity: 0.85;">' + window.AVL_LANG.t("th.rawlength") + '</span>';
                 },
@@ -174,7 +178,9 @@ document.addEventListener("DOMContentLoaded", function() {
                 field: "PAN_WWEB",
                 sorter: "number",
                 hozAlign: "center",
-                width: w["PAN_WWEB"] || undefined,
+                width: 86,
+                minWidth: 80,
+                widthGrow: 0,
                 titleFormatter: function() {
                     return window.AVL_LANG.t("th.width") + '<br><span style="font-size: 0.85em; font-weight: normal; opacity: 0.85;">' + window.AVL_LANG.t("th.rawwidth") + '</span>';
                 },
@@ -201,7 +207,9 @@ document.addEventListener("DOMContentLoaded", function() {
                 field: "PAN_TWL",
                 sorter: "number",
                 hozAlign: "center",
-                width: w["PAN_TWL"] || undefined,
+                width: 82,
+                minWidth: 76,
+                widthGrow: 0,
                 titleFormatter: function() {
                     return window.AVL_LANG.t("th.thickness") + '<br><span style="font-size: 0.85em; font-weight: normal; opacity: 0.85;">' + window.AVL_LANG.t("th.rawthickness") + '</span>';
                 },
@@ -226,8 +234,9 @@ document.addEventListener("DOMContentLoaded", function() {
             {
                 title: window.AVL_LANG.t("th.edges"),
                 field: "PAN_EBCOUNT",
-                width: w["PAN_EBCOUNT"] || 60,
-                minWidth: 50,
+                width: 82,
+                minWidth: 76,
+                widthGrow: 0,
                 hozAlign: "center",
                 vertAlign: "middle",
                 headerSort: true,
@@ -255,7 +264,9 @@ document.addEventListener("DOMContentLoaded", function() {
             {
                 title: window.AVL_LANG.t("th.edgeinfo"),
                 field: "PAN_EBB_MATREF",
-                width: w["PAN_EBB_MATREF"] || 115,
+                width: 115,
+                minWidth: 105,
+                widthGrow: 0,
                 headerSort: false,
                 formatter: function(cell) {
                     var d = cell.getRow().getData();
@@ -287,7 +298,9 @@ document.addEventListener("DOMContentLoaded", function() {
             {
                 title: window.AVL_LANG.t("th.belaginfo"),
                 field: "PAN_LAMBOT_MATREF",
-                width: w["PAN_LAMBOT_MATREF"] || 115,
+                width: 115,
+                minWidth: 105,
+                widthGrow: 0,
                 headerSort: false,
                 formatter: function(cell) {
                     var d = cell.getRow().getData();
@@ -315,8 +328,9 @@ document.addEventListener("DOMContentLoaded", function() {
             {
                 title: window.AVL_LANG.t("ui.cnc"),
                 field: "PROGCOUNT",
-                width: w["PROGCOUNT"] || 50,
-                minWidth: 40,
+                width: 68,
+                minWidth: 62,
+                widthGrow: 0,
                 hozAlign: "center",
                 vertAlign: "middle",
                 headerSort: true,
@@ -348,7 +362,8 @@ document.addEventListener("DOMContentLoaded", function() {
             {
                 title: window.AVL_LANG.t("th.comment"),
                 field: "COMMENT",
-                width: w["COMMENT"] || undefined,
+                minWidth: 120,
+                widthGrow: 1,
                 headerSort: false,
                 formatter: function(cell) {
                     var val = cell.getValue();

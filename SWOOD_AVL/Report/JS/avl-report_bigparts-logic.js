@@ -65,13 +65,50 @@ document.addEventListener("DOMContentLoaded", () => {
     const masterView = getEl('master-view');
     const detailView = getEl('detail-view');
     const closeBtn = getEl('close-detail-btn');
-    const thumbImg = secEl.querySelector('#thumb-img') || secEl.querySelector('#bp-label-img') || secEl.querySelector('#detail-thumbnail-img') || getEl('thumb-img');
+    const thumbImg = secEl.querySelector('#detail-thumbnail-img') || getEl('detail-thumbnail-img') || secEl.querySelector('#thumb-img') || getEl('thumb-img');
 
     let bigPartsTable;
     let smallPartsTable;
     let summaryTable;
     let currentAssemblyData = null;
     let currentDetailDataCount = 0;
+    let isSyncing = false;
+
+    const getViewer = () => (window.getAVLViewer ? window.getAVLViewer('bigparts') : null);
+
+    const setThumbWithFallback = (imgEl, subPaths) => {
+        if (!imgEl) return;
+        const list = Array.isArray(subPaths) ? subPaths : [subPaths];
+        const candidates = [];
+        const add = (p) => { if (p && !candidates.includes(p)) candidates.push(p); };
+        list.forEach(subPath => {
+            if (!subPath) return;
+            if (window.AVL_OFFLINE_MODE) {
+                add(`_SOURCE/IMG/${subPath}`);
+                add(`_SOURCE_ASSETS/IMG/${subPath}`);
+            } else {
+                add(`../IMG/${subPath}`);
+                add(`../../_SOURCE_ASSETS/IMG/${subPath}`);
+            }
+        });
+        if (candidates.length === 0) {
+            imgEl.style.display = 'none';
+            return;
+        }
+        let idx = 0;
+        imgEl.onload = () => {
+            imgEl.style.display = 'block';
+        };
+        imgEl.onerror = () => {
+            idx++;
+            if (idx < candidates.length) {
+                imgEl.src = candidates[idx];
+            } else {
+                imgEl.style.display = 'none';
+            }
+        };
+        imgEl.src = candidates[0];
+    };
 
     const t = (key, params) => (window.AVL_LANG && window.AVL_LANG.t) ? window.AVL_LANG.t(key, params) : key;
 
@@ -80,7 +117,6 @@ document.addEventListener("DOMContentLoaded", () => {
         const bpGroup = secEl.querySelector('#bigpart-info-group') || document.getElementById('bigpart-info-group');
         const compGroup = secEl.querySelector('#component-info-group') || document.getElementById('component-info-group');
         const header = secEl.querySelector('#details-header') || document.getElementById('details-header');
-        const imgFolder = window.AVL_OFFLINE_MODE ? '_SOURCE/IMG/' : '../IMG/';
 
         const setSecText = (id, val) => {
             const el = secEl.querySelector('#' + id) || document.getElementById(id);
@@ -101,7 +137,10 @@ document.addEventListener("DOMContentLoaded", () => {
                 setSecText('bp-detail-qty', currentAssemblyData.QUANTITY || '1');
                 setSecText('bp-detail-file', currentAssemblyData.FILENAME || '-');
                 setSecText('bp-detail-comment', currentAssemblyData.COMMENT || '-');
-                if (thumbImg) thumbImg.src = `${imgFolder}BPASM/${currentAssemblyData.FILENAME}_BPASM.jpg`;
+                if (thumbImg) {
+                    const fn = currentAssemblyData.FILENAME;
+                    setThumbWithFallback(thumbImg, fn ? [`BPASM/${fn}_BPASM.jpg`, `Labels/${fn}_Label.jpg`] : []);
+                }
             }
             return;
         }
@@ -136,8 +175,62 @@ document.addEventListener("DOMContentLoaded", () => {
         if (compCommentEl) compCommentEl.innerText = data.COMMENT || '—';
 
         // Thumbnail
-        if (thumbImg) thumbImg.src = `${imgFolder}Labels/${data.FILENAME}_Label.jpg`;
+        if (thumbImg) {
+            setThumbWithFallback(thumbImg, data.FILENAME ? `Labels/${data.FILENAME}_Label.jpg` : []);
+        }
     };
+
+    // Reverse Selection Listener (FROM 3D VIEWER -> SMALLPARTS TABLE)
+    const handleBigPartComponentSelected = (name) => {
+        if (!smallPartsTable || isSyncing) return;
+        isSyncing = true;
+        try {
+            if (!name) {
+                smallPartsTable.deselectRow();
+                updatePanelDetails(null);
+                return;
+            }
+            const rows = smallPartsTable.getRows("active");
+            const query = String(name).toLowerCase();
+            const segments = query.split('/').map(s => s.replace(/-\d+$/, ''));
+            const lastBase = segments[segments.length - 1] || '';
+
+            let target = rows.find(r => {
+                const fn = String(r.getData().FILENAME || '').toLowerCase();
+                return fn && fn === lastBase;
+            });
+            if (!target) {
+                target = rows.find(r => {
+                    const fn = String(r.getData().FILENAME || '').toLowerCase();
+                    return fn && segments.includes(fn);
+                });
+            }
+            if (!target) {
+                target = rows.find(r => {
+                    const fn = String(r.getData().FILENAME || '').toLowerCase();
+                    return fn && (query.includes(fn) || fn.includes(query));
+                });
+            }
+
+            if (target) {
+                if (!target.isSelected()) {
+                    smallPartsTable.deselectRow();
+                    target.select();
+                }
+                try { target.scrollTo("center", true); } catch (e) {}
+                updatePanelDetails(target.getData());
+            } else {
+                smallPartsTable.deselectRow();
+                updatePanelDetails(null);
+            }
+        } finally {
+            isSyncing = false;
+        }
+    };
+    const initialViewer = getViewer();
+    if (initialViewer && initialViewer.setOnComponentSelected) {
+        initialViewer.setOnComponentSelected(handleBigPartComponentSelected);
+    }
 
     // 4. Master Table Initialization
     const updateMasterCount = () => {
@@ -159,27 +252,27 @@ document.addEventListener("DOMContentLoaded", () => {
     };
 
     const getMasterColumns = () => {
-        let w = {};
-        const el = getEl("bigparts-table");
-        if (el && el.dataset.colWidths) { try { w = JSON.parse(el.dataset.colWidths); } catch (e) { } }
         const imgFolder = window.AVL_OFFLINE_MODE ? '_SOURCE/IMG/' : '../IMG/';
 
         return [
-            { title: t("th.bpindex"), field: "BPINDEX", width: w["BPINDEX"] || 80, sorter: "number" },
+            { title: t("th.bpindex"), field: "BPINDEX", width: 85, minWidth: 75, widthGrow: 0, sorter: "number" },
             {
                 title: t("th.desc"),
                 field: "DESCRIPTION",
-                width: w["DESCRIPTION"] || undefined,
+                minWidth: 220,
+                widthGrow: 2,
                 formatter: (cell) => {
                     const data = cell.getRow().getData();
                     return `<strong>${data.DESCRIPTION || ""}</strong><br/><span style="color:var(--color-text-placeholder); font-size: 0.85em;">${data.FILENAME || ""}</span>`;
                 }
             },
-            { title: t("th.quantity"), field: "QUANTITY", width: w["QUANTITY"] || 80, hozAlign: "center" },
+            { title: t("th.quantity"), field: "QUANTITY", width: 80, minWidth: 72, widthGrow: 0, hozAlign: "center" },
             {
                 title: t("th.thumbnail"),
                 field: "FILENAME",
-                width: w["THUMBNAIL"] || 160,
+                width: 160,
+                minWidth: 140,
+                widthGrow: 0,
                 hozAlign: "center",
                 headerSort: false,
                 formatter: (cell) => {
@@ -188,7 +281,7 @@ document.addEventListener("DOMContentLoaded", () => {
                     return `<img src="${imgFolder}BPASM/${fn}_BPASM.jpg" style="max-height:80px; margin-top:5px; border-radius:4px;" onerror="this.style.display='none'" />`;
                 }
             },
-            { title: t("th.comment"), field: "COMMENT", width: w["COMMENT"] || undefined, headerSort: false }
+            { title: t("th.comment"), field: "COMMENT", minWidth: 160, widthGrow: 1.5, headerSort: false }
         ];
     };
 
@@ -234,48 +327,47 @@ document.addEventListener("DOMContentLoaded", () => {
     const fmtDimDownload = (v) => (v !== '' && v != null && v !== '-') ? (window.AVL_UNITS ? window.AVL_UNITS.formatDim(v) : v) : '';
 
     const getSummaryColumns = () => {
-        let w = {};
-        const el = getEl("bp-summary-table");
-        if (el && el.dataset.colWidths) { try { w = JSON.parse(el.dataset.colWidths); } catch (e) { } }
         return [
-            { title: t("th.bpindex"), field: "BPINDEX", width: w["BPINDEX"] || 70, hozAlign: "center" },
-            { title: t("th.desc"), field: "DESCRIPTION", width: w["DESCRIPTION"] || undefined },
-            { title: t("th.matref"), field: "BP_MATREF", width: w["BP_MATREF"] || 130 },
-            { title: t("th.length"), field: "BP_L", width: w["BP_L"] || 70, hozAlign: "center", formatter: (c) => window.AVL_UNITS ? window.AVL_UNITS.formatDim(c.getValue()) : c.getValue(), accessorDownload: fmtDimDownload },
-            { title: t("th.width"), field: "BP_W", width: w["BP_W"] || 70, hozAlign: "center", formatter: (c) => window.AVL_UNITS ? window.AVL_UNITS.formatDim(c.getValue()) : c.getValue(), accessorDownload: fmtDimDownload },
-            { title: t("th.thickness"), field: "BP_T", width: w["BP_T"] || 65, hozAlign: "center", formatter: (c) => window.AVL_UNITS ? window.AVL_UNITS.formatDim(c.getValue()) : c.getValue(), accessorDownload: fmtDimDownload },
-            { title: t("ui.lam"), field: "LAM_INFO", width: w["LAM_INFO"] || 130 },
-            { title: t("th.quantity"), field: "QUANTITY", width: w["QUANTITY"] || 60, hozAlign: "center" }
+            { title: t("th.bpindex"), field: "BPINDEX", width: 64, minWidth: 60, widthGrow: 0, hozAlign: "center", headerSort: false },
+            { title: t("th.desc"), field: "DESCRIPTION", minWidth: 110, widthGrow: 1.8, headerSort: false },
+            { title: t("th.matref"), field: "BP_MATREF", minWidth: 85, widthGrow: 1, headerSort: false },
+            { title: t("th.length"), field: "BP_L", width: 70, minWidth: 66, widthGrow: 0, hozAlign: "center", headerSort: false, formatter: (c) => window.AVL_UNITS ? window.AVL_UNITS.formatDim(c.getValue()) : c.getValue(), accessorDownload: fmtDimDownload },
+            { title: t("th.width"), field: "BP_W", width: 70, minWidth: 66, widthGrow: 0, hozAlign: "center", headerSort: false, formatter: (c) => window.AVL_UNITS ? window.AVL_UNITS.formatDim(c.getValue()) : c.getValue(), accessorDownload: fmtDimDownload },
+            { title: t("th.thickness"), field: "BP_T", width: 66, minWidth: 62, widthGrow: 0, hozAlign: "center", headerSort: false, formatter: (c) => window.AVL_UNITS ? window.AVL_UNITS.formatDim(c.getValue()) : c.getValue(), accessorDownload: fmtDimDownload },
+            { title: t("ui.lam"), field: "LAM_INFO", minWidth: 72, widthGrow: 0.9, headerSort: false },
+            { title: t("th.quantity"), field: "QUANTITY", width: 74, minWidth: 72, widthGrow: 0, hozAlign: "center", headerSort: false }
         ];
     };
 
     const getSmallPartColumns = () => {
-        let w = {};
-        const el = getEl("detail-smallparts-table");
-        if (el && el.dataset.colWidths) { try { w = JSON.parse(el.dataset.colWidths); } catch (e) { } }
         return [
-            { title: t("th.spindex"), field: "SPINDEX", width: w["SPINDEX"] || 65, hozAlign: "center", sorter: "number" },
+            { title: t("th.spindex"), field: "SPINDEX", width: 64, minWidth: 60, widthGrow: 0, hozAlign: "center", sorter: "number" },
             {
                 title: t("th.desc"),
                 titleDownload: t("th.desc"),
                 field: "DESCRIPTION",
-                width: w["DESCRIPTION"] || undefined,
+                minWidth: 140,
+                widthGrow: 1.5,
                 formatter: (cell) => {
                     const rData = cell.getRow().getData();
                     return `<strong>${rData.DESCRIPTION || "Component"}</strong><br/><span class="component-filename" style="font-size: 0.85em;">${rData.FILENAME || ""}</span>`;
                 }
             },
             { title: t("th.panelid"), field: "FILENAME", visible: false, download: true },
-            { title: t("th.length"), field: "PAN_LWEB", width: w["BP_L"] || 80, hozAlign: "center", sorter: "number", formatter: (c) => window.AVL_UNITS ? window.AVL_UNITS.formatDim(c.getValue()) : c.getValue(), accessorDownload: fmtDimDownload },
-            { title: t("th.width"), field: "PAN_WWEB", width: w["BP_W"] || 80, hozAlign: "center", sorter: "number", formatter: (c) => window.AVL_UNITS ? window.AVL_UNITS.formatDim(c.getValue()) : c.getValue(), accessorDownload: fmtDimDownload },
-            { title: t("th.thickness"), field: "PAN_TWL", width: w["BP_T"] || 70, hozAlign: "center", sorter: "number", formatter: (c) => window.AVL_UNITS ? window.AVL_UNITS.formatDim(c.getValue()) : c.getValue(), accessorDownload: fmtDimDownload },
+            { title: t("th.length"), field: "PAN_LWEB", width: 74, minWidth: 70, widthGrow: 0, hozAlign: "center", sorter: "number", formatter: (c) => window.AVL_UNITS ? window.AVL_UNITS.formatDim(c.getValue()) : c.getValue(), accessorDownload: fmtDimDownload },
+            { title: t("th.width"), field: "PAN_WWEB", width: 74, minWidth: 70, widthGrow: 0, hozAlign: "center", sorter: "number", formatter: (c) => window.AVL_UNITS ? window.AVL_UNITS.formatDim(c.getValue()) : c.getValue(), accessorDownload: fmtDimDownload },
+            { title: t("th.thickness"), field: "PAN_TWL", width: 70, minWidth: 66, widthGrow: 0, hozAlign: "center", sorter: "number", formatter: (c) => window.AVL_UNITS ? window.AVL_UNITS.formatDim(c.getValue()) : c.getValue(), accessorDownload: fmtDimDownload },
+            { title: t("th.cabsnr"), field: "SNR_CAB", width: 80, minWidth: 74, widthGrow: 0, hozAlign: "center" },
             {
                 title: t("th.edges"),
                 field: "PAN_EBCOUNT",
-                width: 50,
+                width: 78,
+                minWidth: 76,
+                widthGrow: 0,
                 hozAlign: "center",
                 vertAlign: "middle",
                 headerSort: true,
+                sorter: "number",
                 cssClass: "edge-icon-cell",
                 formatter: function(cell) {
                     var data = cell.getRow().getData();
@@ -295,8 +387,7 @@ document.addEventListener("DOMContentLoaded", () => {
                         + edge(p, p, s-p, p, hasB) + edge(p, s-p, s-p, s-p, hasF) + edge(p, p, p, s-p, hasL) + edge(s-p, p, s-p, s-p, hasR)
                         + '</svg>';
                 }
-            },
-            { title: t("th.cabsnr"), field: "SNR_CAB", width: w["SNR_CAB"] || 100 }
+            }
         ];
     };
 
@@ -353,24 +444,38 @@ document.addEventListener("DOMContentLoaded", () => {
             if (el) el.innerText = val !== undefined && val !== null ? val : '-';
         };
 
+        // TO_BIGPART master record (needed for fallback images & summary row)
+        const bpMaster = bpList.find(b => (b.BPINDEX && String(b.BPINDEX).trim() === String(bpIdx).trim()) || b.FILENAME === assemblyData.FILENAME) || {};
+
+        // Load 3D GLB model with graceful BigPart image fallback if no GLB exists (and legacy #bp-label-img fallback for older HTML)
+        const glbPrefix = window.AVL_OFFLINE_MODE ? '_SOURCE/GLB/' : '../GLB/';
+        const fallbackImages = [];
+        if (assemblyData.FILENAME) fallbackImages.push(`Labels/${assemblyData.FILENAME}_Label.jpg`);
+        if (bpMaster.FILENAME && bpMaster.FILENAME !== assemblyData.FILENAME) fallbackImages.push(`Labels/${bpMaster.FILENAME}_Label.jpg`);
+        if (assemblyData.FILENAME) fallbackImages.push(`BPASM/${assemblyData.FILENAME}_BPASM.jpg`);
+        if (bpMaster.FILENAME && bpMaster.FILENAME !== assemblyData.FILENAME) fallbackImages.push(`BPASM/${bpMaster.FILENAME}_BPASM.jpg`);
+
+        const viewer = getViewer();
+        if (viewer) {
+            viewer.setOnComponentSelected(handleBigPartComponentSelected);
+            viewer.highlightComponentByName("");
+            requestAnimationFrame(() => viewer.resize());
+            setTimeout(() => viewer.resize(), 60);
+
+            viewer.loadGLBFromURL(assemblyData.FILENAME ? `${glbPrefix}${assemblyData.FILENAME}.glb` : '', { fallbackImages });
+        } else {
+            const bpLabelImg = secEl.querySelector('#bp-label-img') || document.getElementById('bp-label-img');
+            if (bpLabelImg) setThumbWithFallback(bpLabelImg, fallbackImages);
+        }
+
         // Sidebar/Thumb Info
         setSecText('bp-detail-bpindex', bpIdx);
         setSecText('bp-detail-desc', assemblyData.DESCRIPTION || '-');
         setSecText('bp-detail-qty', assemblyData.QUANTITY || '1');
         setSecText('bp-detail-file', assemblyData.FILENAME || '-');
         setSecText('bp-detail-comment', assemblyData.COMMENT || '-');
-        if (thumbImg) thumbImg.src = `${imgFolder}BPASM/${assemblyData.FILENAME}_BPASM.jpg`;
-        
-        // Main Label Image for BigPart
-        const bpLabelImg = secEl.querySelector('#bp-label-img') || document.getElementById('bp-label-img');
-        if (bpLabelImg) {
-            bpLabelImg.src = `${imgFolder}Labels/${assemblyData.FILENAME}_Label.jpg`;
-        }
 
         updatePanelDetails(null);
-
-        // TO_BIGPART Summary Row
-        const bpMaster = bpList.find(b => (b.BPINDEX && String(b.BPINDEX).trim() === String(bpIdx).trim()) || b.FILENAME === assemblyData.FILENAME) || {};
 
         const summaryData = [{
             BPINDEX: assemblyData.BPINDEX || bpMaster.BPINDEX || "-",
@@ -419,11 +524,33 @@ document.addEventListener("DOMContentLoaded", () => {
             smallPartsTable.on("dataFiltered", (filters, rows) => updateDetailCount(rows));
 
             smallPartsTable.on("rowSelectionChanged", (data, rows) => {
-                if (rows.length > 0) {
-                    updatePanelDetails(rows[0].getData());
-                } else {
-                    updatePanelDetails(null);
+                if (isSyncing) return;
+                isSyncing = true;
+                try {
+                    const viewer = getViewer();
+                    if (rows.length > 0) {
+                        const rdata = rows[0].getData();
+                        if (viewer) viewer.highlightComponentByName(rdata.FILENAME);
+                        updatePanelDetails(rdata);
+                    } else {
+                        if (viewer) viewer.highlightComponentByName("");
+                        updatePanelDetails(null);
+                    }
+                } finally {
+                    isSyncing = false;
                 }
+            });
+
+            // Toggle-off: clicking an already-selected row deselects it and clears highlight
+            let prevSelectedRowOnMouseDown = null;
+            smallPartsTable.on("rowMouseDown", (e, row) => {
+                prevSelectedRowOnMouseDown = row.isSelected() ? row : null;
+            });
+            smallPartsTable.on("rowClick", (e, row) => {
+                if (prevSelectedRowOnMouseDown === row && row.isSelected()) {
+                    row.deselect();
+                }
+                prevSelectedRowOnMouseDown = null;
             });
 
             // SmallParts search
@@ -461,6 +588,11 @@ document.addEventListener("DOMContentLoaded", () => {
         closeBtn.addEventListener("click", () => {
             if (detailView) detailView.style.display = "none";
             if (masterView) masterView.style.display = "flex";
+            const viewer = getViewer();
+            if (viewer) viewer.highlightComponentByName("");
+            if (smallPartsTable) smallPartsTable.deselectRow();
+            currentAssemblyData = null;
+            updatePanelDetails(null);
             if (bigPartsTable) bigPartsTable.redraw(true);
         });
     }

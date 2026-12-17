@@ -32,8 +32,24 @@ jsFiles.forEach(relPath => {
     const fullPath = path.join(__dirname, relPath);
     if (fs.existsSync(fullPath)) {
         let content = fs.readFileSync(fullPath, 'utf8');
-        content = content.replace(/\.\.\/IMG\//g, '_SOURCE/IMG/');
+        content = content.replace(/\.\.\/IMG\//g, '_SOURCE/IMG/').replace(/<\/script>/gi, '<\\/script>');
         bundledJS += `\n/* ── Source: _SOURCE/JS/${relPath} ── */\n(function() {\n${content}\n})();\n`;
+    }
+});
+
+// 1b. Package Three.js core & loaders in global scope for Offline 3D GLB Viewer
+const threeFiles = [
+    'three/three.min.js',
+    'three/OrbitControls.js',
+    'three/GLTFLoader.js'
+];
+
+let bundledThreeJS = '';
+threeFiles.forEach(relPath => {
+    const fullPath = path.join(__dirname, relPath);
+    if (fs.existsSync(fullPath)) {
+        const content = fs.readFileSync(fullPath, 'utf8').replace(/<\/script>/gi, '<\\/script>');
+        bundledThreeJS += `\n/* ── Source: _SOURCE/JS/${relPath} ── */\n${content}\n`;
     }
 });
 
@@ -160,6 +176,9 @@ const exporterCode = `/* avl-report_offline-export.js
     // ── Inlined Master JS Code (IIFE Isolated) ───────────────────────────────
     const INLINED_ENGINE_JS = ${JSON.stringify(bundledJS)};
 
+    // ── Inlined Three.js Libraries (Global Scope) ────────────────────────────
+    const INLINED_THREE_JS = ${JSON.stringify(bundledThreeJS)};
+
     // ── Pre-Extracted Subpage HTML Templates ────────────────────────────────
     const INLINED_SUBPAGE_TEMPLATES = ${JSON.stringify(subpageTemplates)};
 
@@ -192,6 +211,7 @@ const exporterCode = `/* avl-report_offline-export.js
   --color-sel-row-bg: rgba(0, 153, 217, 0.14);
   --color-sel-row-hover: rgba(0, 153, 217, 0.22);
   --color-sel-row-border: rgba(0, 153, 217, 0.5);
+  --color-sel-row-text: #000000;
   --color-focus-ring: rgba(0, 153, 217, 0.2);
   --color-cab-0: #3B82F6;
   --color-cab-1: #10B981;
@@ -230,6 +250,7 @@ body.dark-theme {
   --color-hover-primary: #0099d9;
   --color-hover-secondary: #333333;
   --color-active-primary: #0099d9;
+  --color-sel-row-text: #000000;
   --color-shadow: rgba(0, 0, 0, 0.3);
   --color-shadow-hover: rgba(0, 0, 0, 0.5);
 }
@@ -302,6 +323,14 @@ body { min-height: 100vh; background: var(--color-bg-primary); }
 .tabulator-row { background-color: var(--color-bg-sidebar) !important; border-bottom: 1px solid var(--color-bg-secondary) !important; color: var(--color-text-primary) !important; }
 .tabulator-row:nth-child(even) { background-color: var(--color-bg-primary) !important; }
 .tabulator-row:hover { background-color: var(--color-hover-secondary) !important; cursor: default; }
+/* Edge Icons & Selected Row Contrast */
+.tabulator .tabulator-cell.edge-icon-cell { padding: 4px 2px; display: flex; align-items: center; justify-content: center; }
+.tabulator .tabulator-cell.edge-icon-cell svg { flex-shrink: 0; }
+.tabulator .tabulator-cell.edge-icon-cell svg .solid-edge { stroke: var(--color-active-primary); }
+body .tabulator .tabulator-row.tabulator-selected .tabulator-cell.edge-icon-cell svg .solid-edge,
+body .tabulator .tabulator-row.tabulator-selected .tabulator-cell.edge-icon-cell svg .dashed-edge { stroke: var(--color-sel-row-text, #000000) !important; }
+body .tabulator .tabulator-row.tabulator-selected .component-filename,
+body .tabulator .tabulator-row.tabulator-selected .raw-dimension { color: var(--color-sel-row-text, #000000) !important; }
 .table-header-panel { display: flex; justify-content: space-between; align-items: center; width: 100%; margin-bottom: 0.5rem; gap: 0.5rem; flex-wrap: wrap; }
 .export-menu-content { display: none; position: absolute; right: 0; top: 100%; margin-top: 5px; background-color: var(--color-bg-sidebar); border: 1px solid var(--color-bg-secondary); box-shadow: 0 4px 12px var(--color-shadow); z-index: 100; border-radius: 1px; overflow: hidden; min-width: 150px; }
 .export-menu-content.show { display: flex; flex-direction: column; }
@@ -578,6 +607,7 @@ body { min-height: 100vh; background: var(--color-bg-primary); }
                 // SPA View Switcher script + Tabulator redraw trigger + Sidebar collapse toggle via Event Delegation
                 const spaLogicJS = \`
                     window.AVL_OFFLINE_MODE = true;
+                    window.VIEWER_EMPTY_START = true;
 
                     (function() {
                         const views = ['overview', 'panels', 'cabinets', 'bigparts', 'laminates', 'cutting', 'programs', 'fittings', 'purchase', 'summary'];
@@ -633,9 +663,24 @@ body { min-height: 100vh; background: var(--color-bg-primary); }
                                     }
                                 } catch(e) { }
                             }
+                            const resizeActiveViewer = () => {
+                                if ((viewId === 'cabinets' || viewId === 'bigparts') && window.getAVLViewer) {
+                                    const v = window.getAVLViewer(viewId);
+                                    if (v) v.resize();
+                                } else if (viewId === 'cabinets' && window.resizeViewer) {
+                                    window.resizeViewer();
+                                }
+                            };
                             requestAnimationFrame(() => {
-                                setTimeout(() => safeRedrawView(viewId), 150);
-                                setTimeout(() => safeRedrawView(viewId), 500);
+                                resizeActiveViewer();
+                                setTimeout(() => {
+                                    safeRedrawView(viewId);
+                                    resizeActiveViewer();
+                                }, 150);
+                                setTimeout(() => {
+                                    safeRedrawView(viewId);
+                                    resizeActiveViewer();
+                                }, 500);
                             });
                         }
 
@@ -804,7 +849,12 @@ body { min-height: 100vh; background: var(--color-bg-primary); }
     \${spaLogicJS}
   </script>
 
-  <!-- Inlined 100% Self-Contained JavaScript Engine (All 19 Modules IIFE-isolated) -->
+  <!-- Inlined Three.js Libraries (Global Scope for 3D GLB Viewer) -->
+  <script>
+    \${INLINED_THREE_JS}
+  </script>
+
+  <!-- Inlined 100% Self-Contained JavaScript Engine (All 20 Modules IIFE-isolated) -->
   <script>
     \${INLINED_ENGINE_JS}
   </script>

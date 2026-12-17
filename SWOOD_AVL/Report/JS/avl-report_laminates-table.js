@@ -211,13 +211,6 @@
 
     // ── Columns ───────────────────────────────────────────────────────────────────
     function getColumns(viewSec) {
-        let w = {};
-        const root = viewSec || document.getElementById('view-laminates') || document;
-        const tableContainer = root.querySelector("#data-table") || document.getElementById("data-table");
-        if (tableContainer && tableContainer.dataset.colWidths) {
-            try { w = JSON.parse(tableContainer.dataset.colWidths); } catch (e) {}
-        }
-
         const t = (...args) => window.AVL_LANG ? window.AVL_LANG.t(...args) : args[0];
         const fmtDim = (v) => (window.AVL_UNITS && v && v !== '-' && v !== '—') ? window.AVL_UNITS.formatDim(v) : (v || '');
         
@@ -227,8 +220,9 @@
                 title: '',
                 titleDownload: 'Status',
                 field: 'done',
-                width: 38,
-                minWidth: 38,
+                width: 32,
+                minWidth: 32,
+                widthGrow: 0,
                 hozAlign: 'center',
                 vertAlign: 'middle',
                 headerSort: false,
@@ -274,7 +268,9 @@
                 title: t('th.cabsnr'),
                 field: 'SNR_CAB',
                 sorter: 'alphanum',
-                width: w["SNR_CAB"] || 70,
+                width: 66,
+                minWidth: 64,
+                widthGrow: 0,
                 formatter: function (cell) {
                     const d = cell.getRow().getData();
                     const col = cabColor(d._cabIdx);
@@ -290,15 +286,17 @@
                 title: t('th.cablist'),
                 field: 'SNR_CABList',
                 sorter: 'alphanum',
-                width: w["SNR_CABList"] || 70
+                width: 56,
+                minWidth: 54,
+                widthGrow: 0
             },
 
             // ── Description & Filename ─────────────────────────────────────────
             {
                 title: t('th.desc'),
                 field: 'DESCRIPTION',
-                width: w["DESCRIPTION"] || undefined,
-                minWidth: 150,
+                minWidth: 118,
+                widthGrow: 1.5,
                 formatter: function (cell) {
                     const d = cell.getRow().getData();
                     return `<div style="font-weight:600;">${d.DESCRIPTION}</div>
@@ -316,7 +314,9 @@
             {
                 title: t('th.quantity'),
                 field: 'QTY',
-                width: w["QTY"] || 60,
+                width: 78,
+                minWidth: 76,
+                widthGrow: 0,
                 hozAlign: 'center'
             },
 
@@ -326,7 +326,8 @@
             {
                 title: t('th.lammaterial'),
                 field: 'LAM_MAT_SUMMARY',
-                width: w["LAM_MAT"] || 200,
+                minWidth: 90,
+                widthGrow: 1.2,
                 cssClass: 'lam-dual-cell',
                 formatter: function (cell) {
                     const d = cell.getRow().getData();
@@ -348,7 +349,9 @@
             {
                 title: t('th.lamlength'),
                 field: 'LAM_TOP_L',
-                width: w["LAM_L"] || 90,
+                width: 82,
+                minWidth: 80,
+                widthGrow: 0,
                 hozAlign: 'right',
                 cssClass: 'lam-dual-cell',
                 formatter: function (cell) {
@@ -371,7 +374,9 @@
             {
                 title: t('th.lamwidth'),
                 field: 'LAM_TOP_W',
-                width: w["LAM_W"] || 90,
+                width: 82,
+                minWidth: 80,
+                widthGrow: 0,
                 hozAlign: 'right',
                 cssClass: 'lam-dual-cell',
                 formatter: function (cell) {
@@ -394,7 +399,9 @@
             {
                 title: t('th.lamgrain'),
                 field: 'LAM_TOP_GRAIN',
-                width: w["LAM_GRAIN"] || 110,
+                width: 134,
+                minWidth: 132,
+                widthGrow: 0,
                 hozAlign: 'center',
                 cssClass: 'lam-dual-cell',
                 formatter: function (cell) {
@@ -421,14 +428,18 @@
             {
                 title: t('th.substratemat'),
                 field: 'SUBSTRATE_MAT',
-                width: w["SUBSTRATE_MAT"] || 120
+                width: 78,
+                minWidth: 76,
+                widthGrow: 0
             },
 
             // ── Substrate Raw Dims ─────────────────────────────────────────────
             {
                 title: t('th.substrateraw'),
                 field: 'SUBSTRATE_RAW',
-                width: w["SUBSTRATE_RAW"] || 150,
+                width: 138,
+                minWidth: 136,
+                widthGrow: 0,
                 hozAlign: 'center',
                 formatter: function (cell) {
                     const data = cell.getRow().getData();
@@ -452,7 +463,9 @@
             {
                 title: t('th.calibrate'),
                 field: 'CALIB_VAL',
-                width: w["CALIB"] || 100,
+                width: 104,
+                minWidth: 102,
+                widthGrow: 0,
                 hozAlign: 'center',
                 formatter: function (cell) {
                     const val = cell.getValue();
@@ -470,7 +483,9 @@
             {
                 title: t('th.finishdim'),
                 field: 'FINISH_DIM',
-                width: w["FINISH_DIM"] || 150,
+                width: 162,
+                minWidth: 158,
+                widthGrow: 0,
                 hozAlign: 'center',
                 formatter: function (cell) {
                     const data = cell.getRow().getData();
@@ -498,8 +513,9 @@
             {
                 title: t('th.comment'),
                 field: 'COMMENT',
-                width: w["COMMENT"] || undefined,
-                minWidth: 100,
+                minWidth: 90,
+                widthGrow: 1,
+                headerSort: false,
                 formatter: function (cell) {
                     const v = cell.getValue();
                     return v ? `<span style="font-style:italic;font-size:0.88em;">${v}</span>` : '';

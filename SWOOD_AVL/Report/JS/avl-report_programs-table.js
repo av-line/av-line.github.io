@@ -111,13 +111,6 @@
 
     // ── Columns ───────────────────────────────────────────────────────────────────
     function getColumns(viewSec) {
-        let w = {};
-        const root = viewSec || document.getElementById('view-programs') || document;
-        const tableContainer = root.querySelector("#data-table") || document.getElementById("data-table");
-        if (tableContainer && tableContainer.dataset.colWidths) {
-            try { w = JSON.parse(tableContainer.dataset.colWidths); } catch (e) {}
-        }
-        
         const t = (key) => window.AVL_LANG ? window.AVL_LANG.t(key) : key;
 
         return [
@@ -128,6 +121,7 @@
                 field: 'done',
                 width: 38,
                 minWidth: 38,
+                widthGrow: 0,
                 hozAlign: 'center',
                 vertAlign: 'middle',
                 headerSort: false,
@@ -177,7 +171,9 @@
                 title: t('th.cabsnr'),
                 field: 'SNR_CAB',
                 sorter: 'alphanum',
-                width: w["SNR_CAB"] || 65,
+                width: 74,
+                minWidth: 70,
+                widthGrow: 0,
                 formatter: function (cell) {
                     const d = cell.getRow().getData();
                     const col = cabColor(d._cabIdx);
@@ -191,15 +187,17 @@
                 title: t('th.cablist'),
                 field: 'SNR_CABList',
                 sorter: 'alphanum',
-                width: w["SNR_CABList"] || 55
+                width: 64,
+                minWidth: 60,
+                widthGrow: 0
             },
 
             // ── Description ────────────────────────────────────────────────────
             {
                 title: t('th.desc'),
                 field: 'DESCRIPTION',
-                width: w["DESCRIPTION"] || undefined,
-                minWidth: 100,
+                minWidth: 150,
+                widthGrow: 1.5,
                 formatter: function (cell) {
                     const d = cell.getRow().getData();
                     return `<span style="font-weight:600;">${d.DESCRIPTION}</span>
@@ -217,14 +215,17 @@
             {
                 title: t('th.matref'),
                 field: 'PAN_MATREF',
-                width: w["PAN_MATREF"] || 120
+                minWidth: 110,
+                widthGrow: 1.0
             },
 
             // ── L×B ───────────────────────────────────────────────────────────
             {
                 title: window.AVL_LANG ? window.AVL_LANG.t('th.lxb') : 'L×B',
                 field: 'PAN_LWEB',
-                width: w["PAN_LWEB"] || 115,
+                width: 118,
+                minWidth: 110,
+                widthGrow: 0,
                 hozAlign: 'center',
                 sorter: 'number',
                 formatter: function (cell) {
@@ -240,7 +241,9 @@
             {
                 title: window.AVL_LANG ? window.AVL_LANG.t('th.phase') : 'Phase',
                 field: 'PROG_PHASENAME',
-                width: w["PROG_PHASENAME"] || 54,
+                width: 72,
+                minWidth: 68,
+                widthGrow: 0,
                 hozAlign: 'center'
             },
 
@@ -248,7 +251,9 @@
             {
                 title: window.AVL_LANG ? window.AVL_LANG.t('th.qr') : 'QR',
                 field: 'PROG_FILENAME',
-                width: 60,
+                width: 66,
+                minWidth: 64,
+                widthGrow: 0,
                 hozAlign: 'center',
                 vertAlign: 'middle',
                 headerSort: false,
@@ -282,8 +287,8 @@
             {
                 title: window.AVL_LANG ? window.AVL_LANG.t('th.cncprogram') : 'CNC Program',
                 field: 'PROG_FILENAME',
-                width: w["PROG_FILENAME"] || undefined,
-                minWidth: 150,
+                minWidth: 145,
+                widthGrow: 1.4,
                 formatter: function (cell) {
                     const v = cell.getValue();
                     if (!v || v === '—') return '<span style="opacity:0.3;">—</span>';
@@ -295,8 +300,8 @@
             {
                 title: window.AVL_LANG ? window.AVL_LANG.t('th.tools') : 'Tools',
                 field: 'TOOLS_STR',
-                width: w["TOOLS_STR"] || undefined,
                 minWidth: 100,
+                widthGrow: 1.0,
                 formatter: function (cell) {
                     const val = cell.getValue();
                     if (!val || val === '—') return `<span style="opacity:0.3;">—</span>`;
@@ -309,8 +314,8 @@
             {
                 title: t('th.comment'),
                 field: 'PROG_COMMENT',
-                width: w["PROG_COMMENT"] || undefined,
-                minWidth: 90,
+                minWidth: 100,
+                widthGrow: 1.0,
                 formatter: function (cell) {
                     const val = cell.getValue();
                     if (!val || !val.trim()) return `<span style="opacity:0.25;">—</span>`;
@@ -322,7 +327,9 @@
             {
                 title: window.AVL_LANG ? window.AVL_LANG.t('th.time') : 'Time (s)',
                 field: 'PROG_TIME',
-                width: w["PROG_TIME"] || 68,
+                width: 82,
+                minWidth: 76,
+                widthGrow: 0,
                 hozAlign: 'center',
                 sorter: 'number'
             },

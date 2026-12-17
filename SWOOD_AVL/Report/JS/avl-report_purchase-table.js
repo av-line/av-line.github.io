@@ -86,10 +86,6 @@ document.addEventListener("DOMContentLoaded", () => {
 
     function getColumns() {
         const isSummarized = summaryCb ? summaryCb.checked : false;
-        let w = {};
-        if (tableEl && tableEl.dataset.colWidths) {
-            try { w = JSON.parse(tableEl.dataset.colWidths); } catch (e) {}
-        }
         const imgFolder = window.AVL_OFFLINE_MODE ? '_SOURCE/IMG/' : '../IMG/';
 
         return [
@@ -97,8 +93,9 @@ document.addEventListener("DOMContentLoaded", () => {
                 title: window.AVL_LANG.t("th.thumbnail"),
                 field: "_img",
                 mutator: function(value, data) { return data.FILENAME || ""; },
-                width: 68,
-                minWidth: 55,
+                width: 76,
+                minWidth: 70,
+                widthGrow: 0,
                 hozAlign: "center",
                 vertAlign: "middle",
                 headerSort: false,
@@ -123,7 +120,9 @@ document.addEventListener("DOMContentLoaded", () => {
                 title: window.AVL_LANG.t("th.cabsnr"), 
                 field: "SNR_CAB", 
                 sorter: "alphanum", 
-                width: w["SNR_CAB"] || undefined, 
+                width: 84,
+                minWidth: 78,
+                widthGrow: 0,
                 visible: !isSummarized,
                 formatter: function(cell) {
                     const d = cell.getRow().getData();
@@ -136,11 +135,13 @@ document.addEventListener("DOMContentLoaded", () => {
                     </span>`;
                 }
             },
-            { title: window.AVL_LANG.t("th.cablist"), field: "SNR_CABList", sorter: "alphanum", width: w["SNR_CABList"] || undefined },
+            { title: window.AVL_LANG.t("th.cablist"), field: "SNR_CABList", sorter: "alphanum", width: 70, minWidth: 64, widthGrow: 0 },
             {
                 title: window.AVL_LANG.t("th.desc"),
                 titleDownload: window.AVL_LANG.t("th.desc"),
                 field: "DESCRIPTION",
+                minWidth: 220,
+                widthGrow: 2,
                 titleFormatter: function() {
                     return `${window.AVL_LANG.t("th.desc")}<br><span style="font-size:0.85em;font-weight:normal;opacity:0.85;">${window.AVL_LANG.t("th.panelid")}</span>`;
                 },
@@ -163,7 +164,9 @@ document.addEventListener("DOMContentLoaded", () => {
                 field: "QTY",
                 sorter: "number",
                 hozAlign: "center",
-                width: w["QTY"] || undefined,
+                width: 80,
+                minWidth: 74,
+                widthGrow: 0,
                 formatter: function(cell) {
                     const v = cell.getValue();
                     return `<span style="font-weight:600;">${v}</span>`;
@@ -172,7 +175,8 @@ document.addEventListener("DOMContentLoaded", () => {
             {
                 title: window.AVL_LANG.t("th.comment"),
                 field: "COMMENT",
-                width: w["COMMENT"] || undefined,
+                minWidth: 160,
+                widthGrow: 1.5,
                 headerSort: false,
                 formatter: function(cell) {
                     const val = cell.getValue();

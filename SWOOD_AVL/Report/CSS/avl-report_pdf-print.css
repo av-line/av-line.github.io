@@ -1,13 +1,14 @@
-/* 
+/*
    AV-Line Professional Print Styles
    PREMIUM Layout: Strict row heights, 2 consistent font sizes, hairline borders.
+   All brand colors, fonts and radii are tokenized via var(--pdf-*, <fallback>).
 */
 
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
 
 /* --- PAGE SETUP --- */
 .pdf-page {
-    font-family: 'Inter', sans-serif;
+    font-family: var(--font-print, 'Inter', sans-serif);
     width: 800px;
     height: 1120px;
     padding: 25px 35px;
@@ -15,10 +16,10 @@
     display: flex;
     flex-direction: column;
     position: relative;
-    background: #fff;
+    background: var(--pdf-bg, #fff);
     overflow: hidden;
     page-break-after: always;
-    color: #0f172a; /* Slate 900 */
+    color: var(--pdf-text, #0f172a);
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     text-rendering: optimizeLegibility;
@@ -33,7 +34,7 @@
     display: flex;
     justify-content: space-between;
     align-items: center;
-    border-bottom: 1px solid #0ea5e9; /* Sky 500 */
+    border-bottom: 1px solid var(--pdf-accent, #0ea5e9);
     padding-bottom: 8px;
     margin-bottom: 15px;
 }
@@ -46,7 +47,7 @@
 .pdf-header-title {
     font-size: 14px;
     font-weight: 700;
-    color: #0f172a;
+    color: var(--pdf-text, #0f172a);
     letter-spacing: 0.5px;
 }
 
@@ -56,18 +57,18 @@
     left: 35px;
     right: 35px;
     padding-top: 8px;
-    border-top: 0.5px solid #94a3b8; /* Slate 400 */
+    border-top: 0.5px solid var(--pdf-border, #94a3b8);
     display: grid;
     grid-template-columns: 1fr;
     gap: 4px;
 }
 .pdf-footer-item {
     font-size: 7px;
-    color: #64748b; /* Slate 500 */
+    color: var(--pdf-muted, #64748b);
 }
 .pdf-footer-label {
     font-weight: 700;
-    color: #0f172a;
+    color: var(--pdf-text, #0f172a);
     text-transform: uppercase;
     font-size: 7px;
     margin-right: 4px;
@@ -78,26 +79,26 @@
     right: 35px;
     font-size: 8px;
     font-weight: 700;
-    color: #0f172a;
+    color: var(--pdf-text, #0f172a);
 }
 
 /* --- METADATA & TITLES --- */
 .pdf-title {
     font-size: 20px;
     font-weight: 700;
-    color: #0f172a;
+    color: var(--pdf-text, #0f172a);
     margin: 0 0 2px 0;
 }
 .pdf-subtitle {
     font-size: 10px;
-    color: #64748b;
+    color: var(--pdf-muted, #64748b);
     margin-bottom: 12px;
 }
 .pdf-section-title {
     font-size: 11px;
     font-weight: 700;
-    color: #0f172a;
-    border-left: 3px solid #0ea5e9;
+    color: var(--pdf-text, #0f172a);
+    border-left: 3px solid var(--pdf-accent, #0ea5e9);
     padding-left: 8px;
     margin: 12px 0 6px 0;
 }
@@ -112,7 +113,7 @@
 
 .pdf-table th,
 .pdf-table td {
-    border: 0.15px solid #94a3b8; 
+    border: 0.15px solid var(--pdf-border, #94a3b8);
     padding: 0 6px; /* Horizontal padding only, vertical handled by height */
     vertical-align: middle;
     overflow: hidden;
@@ -122,8 +123,8 @@
 }
 
 .pdf-table th {
-    background: #e2e8f0 !important; /* Subtle Slate 200 */
-    color: #0f172a;
+    background: var(--pdf-table-header-bg, #e2e8f0) !important;
+    color: var(--pdf-text, #0f172a);
     font-size: 8px; /* Between normal and sub */
     font-weight: 600;
     height: 24px;
@@ -183,7 +184,7 @@
 /* --- 2 CONSISTENT FONT SIZES --- */
 .text-main {
     font-size: 9px;
-    color: #0f172a;
+    color: var(--pdf-text, #0f172a);
     font-weight: 500;
     display: inline-block;
     width: 100%;
@@ -197,7 +198,7 @@
 
 .text-sub {
     font-size: 7px;
-    color: #64748b;
+    color: var(--pdf-muted, #64748b);
     font-weight: 400;
     display: inline-block;
     width: 100%;
@@ -210,7 +211,7 @@
 .info-line {
     display: block;
     font-size: 7px !important;
-    color: #475569;
+    color: var(--pdf-text-secondary, #475569);
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -219,7 +220,7 @@
 .info-line span {
     font-size: 7px !important;
     font-weight: 700 !important;
-    color: #0f172a; /* Slate 900 */
+    color: var(--pdf-text, #0f172a);
     margin-right: 2px;
 }
 
@@ -231,9 +232,9 @@
     display: inline-block;
     width: 6px;
     height: 6px;
-    border-radius: 1px;
+    border-radius: var(--radius-xs, 1px);
     margin-right: 4px;
-    border: 0.25px solid #cbd5e1;
+    border: 0.25px solid var(--pdf-border-light, #cbd5e1);
     vertical-align: middle;
 }
 
@@ -244,20 +245,20 @@
     margin: 8px 0;
 }
 .pdf-metadata-item {
-    border-left: 1.5px solid #0ea5e9;
+    border-left: 1.5px solid var(--pdf-accent, #0ea5e9);
     padding-left: 6px;
 }
 .pdf-meta-label {
     font-size: 7px;
     font-weight: 700;
-    color: #0ea5e9;
+    color: var(--pdf-accent, #0ea5e9);
     text-transform: uppercase;
     margin-bottom: 2px;
 }
 .pdf-meta-value {
     font-size: 9px;
     font-weight: 600;
-    color: #0f172a;
+    color: var(--pdf-text, #0f172a);
 }
 .pdf-cab-grid {
     display: grid;
@@ -266,19 +267,19 @@
     margin-top: 8px;
 }
 .pdf-cab-card {
-    border: 0.25px solid #cbd5e1;
+    border: 0.25px solid var(--pdf-border-light, #cbd5e1);
     padding: 8px;
     text-align: center;
-    background: #fff;
+    background: var(--pdf-bg, #fff);
 }
 .pdf-cab-card-img {
     height: 110px;
     display: flex;
     align-items: center;
     justify-content: center;
-    background: #f8fafc;
+    background: var(--pdf-surface-subtle, #f8fafc);
     margin-bottom: 6px;
-    border: 0.1px solid #e2e8f0;
+    border: 0.1px solid var(--pdf-border-subtle, #e2e8f0);
 }
 .pdf-cab-card-img img {
     max-width: 100%;
@@ -293,18 +294,18 @@
 .pdf-cab-detail-header {
     display: flex;
     gap: 15px;
-    margin-bottom: 10px; 
-    border-bottom: 0.25px solid #cbd5e1;
+    margin-bottom: 10px;
+    border-bottom: 0.25px solid var(--pdf-border-light, #cbd5e1);
     padding-bottom: 6px;
 }
 .pdf-cab-large-img {
-    flex: 0 0 80px; 
+    flex: 0 0 80px;
     height: 80px;
-    border: 0.25px solid #cbd5e1;
+    border: 0.25px solid var(--pdf-border-light, #cbd5e1);
     display: flex;
     align-items: center;
     justify-content: center;
-    background: #fff;
+    background: var(--pdf-bg, #fff);
 }
 .pdf-cab-large-img img {
     max-width: 100%;
@@ -337,20 +338,20 @@
     align-items: center;
     justify-content: center;
     backdrop-filter: blur(4px);
-    font-family: 'Inter', sans-serif;
+    font-family: var(--font-print, 'Inter', sans-serif);
 }
 .pdf-modal-content {
-    background: #1e293b; /* Slate 800 */
+    background: var(--pdf-modal-bg, #1e293b);
     width: 100%;
     max-width: 400px;
-    border-radius: 14px;
+    border-radius: var(--radius-xl, 14px);
     box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
     overflow: hidden;
-    color: #f1f5f9; /* Slate 100 */
-    border: 1px solid #334155;
+    color: var(--pdf-modal-text, #f1f5f9);
+    border: 1px solid var(--pdf-modal-border, #334155);
 }
 .pdf-modal-header {
-    background: #1e293b;
+    background: var(--pdf-modal-bg, #1e293b);
     padding: 24px 28px 12px;
     display: flex;
     justify-content: space-between;
@@ -360,7 +361,7 @@
     margin: 0;
     font-size: 1.25rem;
     font-weight: 700;
-    color: #f8fafc;
+    color: var(--pdf-modal-title, #f8fafc);
 }
 .pdf-modal-body {
     padding: 12px 28px 24px;
@@ -380,22 +381,22 @@
     gap: 12px;
     padding: 10px 12px;
     cursor: pointer;
-    border-radius: 8px;
+    border-radius: var(--radius-lg, 8px);
     transition: all 0.2s;
     font-size: 0.95rem;
 }
 .pdf-option:hover {
-    background: #334155;
+    background: var(--pdf-modal-hover, #334155);
 }
 .pdf-option input {
     width: 18px;
     height: 18px;
-    accent-color: #0ea5e9;
+    accent-color: var(--pdf-accent, #0ea5e9);
     cursor: pointer;
 }
 .pdf-modal-btn {
     padding: 10px 20px;
-    border-radius: 8px;
+    border-radius: var(--radius-lg, 8px);
     font-weight: 600;
     cursor: pointer;
     transition: all 0.2s;
@@ -404,31 +405,31 @@
 }
 .pdf-btn-cancel {
     background: transparent;
-    color: #94a3b8;
-    border: 1px solid #475569;
+    color: var(--pdf-modal-muted, #94a3b8);
+    border: 1px solid var(--pdf-modal-cancel-border, #475569);
 }
-.pdf-btn-cancel:hover { 
-    background: #334155;
-    color: #f1f5f9;
+.pdf-btn-cancel:hover {
+    background: var(--pdf-modal-hover, #334155);
+    color: var(--pdf-modal-text, #f1f5f9);
 }
 .pdf-btn-generate {
-    background: #0ea5e9;
-    color: #fff;
+    background: var(--pdf-accent, #0ea5e9);
+    color: var(--pdf-accent-contrast, #fff);
     border: none;
-    box-shadow: 0 4px 12px rgba(14, 165, 233, 0.3);
+    box-shadow: 0 4px 12px rgba(var(--pdf-accent-rgb, 14, 165, 233), 0.3);
 }
-.pdf-btn-generate:hover { 
-    background: #0284c7;
+.pdf-btn-generate:hover {
+    background: var(--pdf-accent-hover, #0284c7);
     transform: translateY(-1px);
-    box-shadow: 0 6px 16px rgba(14, 165, 233, 0.4);
+    box-shadow: 0 6px 16px rgba(var(--pdf-accent-rgb, 14, 165, 233), 0.4);
 }
 
 @keyframes spin { to { transform:rotate(360deg); } }
 .pdf-btn {
-  background: #0ea5e9;
-  color: #fff;
+  background: var(--pdf-accent, #0ea5e9);
+  color: var(--pdf-accent-contrast, #fff);
   border: none;
-  border-radius: 4px;
+  border-radius: var(--radius-md, 4px);
   padding: 8px 16px;
   display: flex;
   align-items: center;
@@ -440,7 +441,7 @@
   box-shadow: 0 2px 8px rgba(0,0,0,0.2);
 }
 .pdf-btn:hover {
-  background: #0088cc;
+  background: var(--pdf-btn-hover, #0088cc);
   transform: translateY(-1px);
   box-shadow: 0 4px 12px rgba(0,0,0,0.3);
 }
@@ -448,14 +449,14 @@
 
 /* Table of Contents */
 .pdf-toc-container {
-    margin-top: 30px; 
-    border-top: 2px solid #f1f5f9;
+    margin-top: 30px;
+    border-top: 2px solid var(--pdf-toc-border, #f1f5f9);
     padding-top: 20px;
 }
 .pdf-toc-title {
     font-size: 16px;
     font-weight: 700;
-    color: #0ea5e9;
+    color: var(--pdf-accent, #0ea5e9);
     margin-bottom: 15px;
     text-transform: uppercase;
     letter-spacing: 0.5px;
@@ -469,12 +470,12 @@
     display: flex;
     align-items: baseline;
     font-size: 11px;
-    color: #1e293b;
+    color: var(--pdf-toc-text, #1e293b);
     text-decoration: none;
 }
 .pdf-toc-item.sub {
     padding-left: 20px;
-    color: #64748b;
+    color: var(--pdf-muted, #64748b);
     font-size: 10px;
 }
 .pdf-toc-label {
@@ -482,7 +483,7 @@
 }
 .pdf-toc-dots {
     flex: 1 1 auto;
-    border-bottom: 1px dotted #cbd5e1;
+    border-bottom: 1px dotted var(--pdf-border-light, #cbd5e1);
     margin: 0 8px;
     height: 12px;
 }
@@ -490,5 +491,5 @@
     flex: 0 0 25px;
     text-align: right;
     font-weight: 600;
-    color: #0ea5e9;
+    color: var(--pdf-accent, #0ea5e9);
 }

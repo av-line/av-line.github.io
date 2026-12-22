@@ -1,6 +1,19 @@
-/* avl-report_colors.css — Centralized color variables */
+/* avl-report_colors.css — Centralized design & color tokens (AV-Line defaults) */
 
 :root {
+  /* Typography */
+  --font-ui: "Open Sans", sans-serif;
+  --font-print: "Inter", sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
+  /* Border Radii */
+  --radius-xs: 1px;
+  --radius-sm: 2px;
+  --radius-md: 4px;
+  --radius-lg: 8px;
+  --radius-xl: 14px;
+  --radius-pill: 999px;
+
   /* Light theme variables */
   --color-text-primary: #000000;
   --color-text-placeholder: #0099d9;
@@ -14,6 +27,8 @@
   --color-hover-primary: #0099d9;
   --color-hover-secondary: #dcdcdc;
   --color-active-primary: #0099d9;
+  --color-active-primary-rgb: 0, 153, 217;
+  --color-active-contrast: #ffffff;
 
   /* Shadows */
   --color-shadow: rgba(0, 0, 0, 0.05);
@@ -26,14 +41,14 @@
   --color-done-bg: #C6EFCE;
   --color-done-text: #000000;
 
-  /* Selection / Highlighting */
-  --color-sel-bg: rgba(0, 153, 217, 0.1);
-  --color-sel-border: rgba(0, 153, 217, 0.3);
-  --color-sel-row-bg: rgba(0, 153, 217, 0.14);
-  --color-sel-row-hover: rgba(0, 153, 217, 0.22);
-  --color-sel-row-border: rgba(0, 153, 217, 0.5);
+  /* Selection / Highlighting (RGB-based for html2canvas 1.4.1 compatibility) */
+  --color-sel-bg: rgba(var(--color-active-primary-rgb), 0.1);
+  --color-sel-border: rgba(var(--color-active-primary-rgb), 0.3);
+  --color-sel-row-bg: rgba(var(--color-active-primary-rgb), 0.14);
+  --color-sel-row-hover: rgba(var(--color-active-primary-rgb), 0.22);
+  --color-sel-row-border: rgba(var(--color-active-primary-rgb), 0.5);
   --color-sel-row-text: #000000;
-  --color-focus-ring: rgba(0, 153, 217, 0.2);
+  --color-focus-ring: rgba(var(--color-active-primary-rgb), 0.2);
 
   /* Cabinet Color Palette */
   --color-cab-0: #3B82F6;
@@ -54,13 +69,38 @@
   --color-cab-nocab: #9ca3af;
 
   /* Component Breakdown Donut Colors */
-  --color-donut-production: #0099d9; /* CI Blue */
+  --color-donut-production: var(--color-active-primary); /* CI Blue */
   --color-donut-cabinets: #3B82F6;
   --color-donut-bigparts: #10B981;
   --color-donut-laminates: #8B5CF6;
   --color-donut-programs: #06B6D4;
   --color-donut-fittings: #EC4899;
   --color-donut-purchase: #84CC16;
+
+  /* Print / PDF Report Tokens */
+  --pdf-bg: #ffffff;
+  --pdf-text: #0f172a;
+  --pdf-text-secondary: #475569;
+  --pdf-muted: #64748b;
+  --pdf-accent: #0ea5e9;
+  --pdf-accent-rgb: 14, 165, 233;
+  --pdf-accent-hover: #0284c7;
+  --pdf-btn-hover: #0088cc;
+  --pdf-accent-contrast: #ffffff;
+  --pdf-border: #94a3b8;
+  --pdf-border-light: #cbd5e1;
+  --pdf-border-subtle: #e2e8f0;
+  --pdf-surface-subtle: #f8fafc;
+  --pdf-table-header-bg: #e2e8f0;
+  --pdf-toc-border: #f1f5f9;
+  --pdf-toc-text: #1e293b;
+  --pdf-modal-bg: #1e293b;
+  --pdf-modal-border: #334155;
+  --pdf-modal-hover: #334155;
+  --pdf-modal-text: #f1f5f9;
+  --pdf-modal-title: #f8fafc;
+  --pdf-modal-muted: #94a3b8;
+  --pdf-modal-cancel-border: #475569;
 }
 
 body.dark-theme {
@@ -76,7 +116,7 @@ body.dark-theme {
   --color-hover-primary: #0099d9;
   --color-hover-secondary: #333333;
   --color-active-primary: #0099d9;
-  --color-sel-row-text: #000000;
+  --color-sel-row-text: #f5f5f5;
 
   --color-shadow: rgba(0, 0, 0, 0.3);
   --color-shadow-hover: rgba(0, 0, 0, 0.5);

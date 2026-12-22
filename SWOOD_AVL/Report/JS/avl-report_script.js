@@ -50,6 +50,10 @@ const updateThemeIcon = () => {
       isDark ? "Switch to light theme" : "Switch to dark theme"
     );
   }
+  if (window.AVL_BRAND) {
+    if (typeof window.AVL_BRAND.updateLogos === "function") window.AVL_BRAND.updateLogos(isDark);
+    if (typeof window.AVL_BRAND.syncDerivedRgbVars === "function") window.AVL_BRAND.syncDerivedRgbVars();
+  }
 };
 
 // Initiale Theme-Setzung

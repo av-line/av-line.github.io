@@ -774,6 +774,9 @@
 
   function t(key, params, lang) {
     const l = lang || getSavedLang();
+    if (key === "pdf.header.title" && window.AVL_BRAND && typeof window.AVL_BRAND.getPdfHeaderTitle === "function") {
+      return format(window.AVL_BRAND.getPdfHeaderTitle(l), params);
+    }
     const table = dict[l] || dict[fallbackLang] || {};
     const fb = dict[fallbackLang] || {};
     const text = table[key] ?? fb[key] ?? key;
@@ -804,7 +807,10 @@
     const titleEl = document.querySelector('title[data-i18n]');
     if (titleEl) {
       const key = titleEl.getAttribute('data-i18n');
-      document.title = "AV-Line | " + t(key);
+      const brandPrefix = (window.AVL_BRAND && typeof window.AVL_BRAND.getTitlePrefix === "function")
+        ? window.AVL_BRAND.getTitlePrefix()
+        : "AV-Line";
+      document.title = brandPrefix + " | " + t(key);
     }
 
     // Publish a custom event so tables/other components know it's time to redraw headers

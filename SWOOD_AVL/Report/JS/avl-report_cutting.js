@@ -1506,7 +1506,7 @@ function ensureCuttingDoneStyles() {
         }
         .stat-chip.done-chip.open {
             border-color: var(--color-active-primary);
-            box-shadow: 0 0 0 2px rgba(0,153,217,0.15);
+            box-shadow: 0 0 0 2px var(--color-focus-ring);
         }
         .stat-chip.done-chip.disabled { opacity: 0.55; cursor: default; }
         .done-chip-val { display: inline-flex; align-items: center; gap: 2px; }
@@ -1645,7 +1645,7 @@ function ensureCuttingDoneStyles() {
             color: var(--color-active-primary);
         }
         .print-stat-btn.open {
-            box-shadow: 0 0 0 2px rgba(0,153,217,0.15);
+            box-shadow: 0 0 0 2px var(--color-focus-ring);
         }
         .print-stat-btn .material-symbols-rounded { font-size: 20px; }
         .print-stat-btn .print-chevron {

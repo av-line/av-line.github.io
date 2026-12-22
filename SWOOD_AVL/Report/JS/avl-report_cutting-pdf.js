@@ -10,7 +10,7 @@
         '#A855F7', '#6366F1', '#F43F5E', '#0EA5E9', '#D97706'
     ];
     const NOCAB_HEX = '#9CA3AF';
-    const BRAND_BLUE = [0, 153, 217];   // #0099D9
+    let BRAND_BLUE = [0, 153, 217];   // #0099D9 (refreshed from CSS/brand at generation time)
     const SLATE_900 = [15, 23, 42];     // #0F172A
     const SLATE_600 = [71, 85, 105];    // #475569
     const SLATE_400 = [148, 163, 184];  // #94A3B8
@@ -23,7 +23,44 @@
     const NOTE_AMB  = [180, 83, 9];     // #B45309
     const NOTE_BG   = [255, 251, 235];  // #FFFBEB
 
-    const LOGO_URL = 'https://av-line.github.io/images/LogoAV.webp';
+    const DEFAULT_LOGO_URL = 'https://av-line.github.io/images/LogoAV.webp';
+
+    function getLogoUrl() {
+        if (window.AVL_BRAND && typeof window.AVL_BRAND.getLogo === 'function') {
+            return window.AVL_BRAND.getLogo('printLight') || '';
+        }
+        return DEFAULT_LOGO_URL;
+    }
+
+    function resolveBrandAccentRgb() {
+        if (window.AVL_BRAND && typeof window.AVL_BRAND.getColorRgb === 'function') {
+            const pdfAccent = window.AVL_BRAND.getCssVar('--pdf-accent', '');
+            if (pdfAccent) return window.AVL_BRAND.getColorRgb('--pdf-accent', [0, 153, 217]);
+            return window.AVL_BRAND.getColorRgb('--color-active-primary', [0, 153, 217]);
+        }
+        try {
+            const cs = getComputedStyle(document.documentElement);
+            const raw = (cs.getPropertyValue('--pdf-accent') || cs.getPropertyValue('--color-active-primary') || '').trim();
+            const hexMatch = /^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/.exec(raw);
+            if (hexMatch) {
+                let h = hexMatch[1];
+                if (h.length === 3) h = h[0] + h[0] + h[1] + h[1] + h[2] + h[2];
+                return [parseInt(h.slice(0, 2), 16), parseInt(h.slice(2, 4), 16), parseInt(h.slice(4, 6), 16)];
+            }
+            const rgbMatch = /^rgba?\(\s*([0-9.]+)\s*[, ]\s*([0-9.]+)\s*[, ]\s*([0-9.]+)/i.exec(raw);
+            if (rgbMatch) {
+                return [Math.round(parseFloat(rgbMatch[1])), Math.round(parseFloat(rgbMatch[2])), Math.round(parseFloat(rgbMatch[3]))];
+            }
+        } catch (e) { /* ignore */ }
+        return [0, 153, 217];
+    }
+
+    function getBrandNameUpper() {
+        const name = (window.AVL_BRAND && typeof window.AVL_BRAND.get === 'function' && window.AVL_BRAND.get().name)
+            ? window.AVL_BRAND.get().name
+            : 'AV-Line';
+        return String(name).toUpperCase();
+    }
 
     const t = (key, params) => {
         if (window.AVL_LANG && typeof window.AVL_LANG.t === 'function') {
@@ -166,14 +203,18 @@
         return { mainCuts, strips, orderedPlacements };
     }
 
-    // ── Logo loader (fast timeout, offline-safe fallback) ──────────────────────
+    // ── Logo loader (fast timeout, offline-safe fallback, data: URI safe) ──────
     function loadLogoPNG(timeoutMs) {
         return new Promise(resolve => {
+            const logoUrl = getLogoUrl();
+            if (!logoUrl) { resolve(null); return; }
             let done = false;
             const timer = setTimeout(() => { if (!done) { done = true; resolve(null); } }, timeoutMs || 800);
             try {
                 const img = new Image();
-                img.crossOrigin = 'Anonymous';
+                if (!logoUrl.startsWith('data:')) {
+                    img.crossOrigin = 'Anonymous';
+                }
                 img.onload = () => {
                     if (done) return;
                     try {
@@ -195,7 +236,7 @@
                     }
                 };
                 img.onerror = () => { if (!done) { done = true; clearTimeout(timer); resolve(null); } };
-                img.src = LOGO_URL;
+                img.src = logoUrl;
             } catch (e) {
                 if (!done) { done = true; clearTimeout(timer); resolve(null); }
             }
@@ -263,12 +304,13 @@
             doc.setTextColor(...SLATE_900);
             doc.text(pdfText(title), mx + lw + 3.5, 10.6);
         } else {
+            const brandName = pdfText(getBrandNameUpper());
             doc.setFont('helvetica', 'bold');
             doc.setFontSize(10);
             doc.setTextColor(...BRAND_BLUE);
-            doc.text('AV-LINE', mx, 10.6);
+            doc.text(brandName, mx, 10.6);
             doc.setTextColor(...SLATE_900);
-            doc.text(' | ' + pdfText(title), mx + doc.getTextWidth('AV-LINE') + 1, 10.6);
+            doc.text(' | ' + pdfText(title), mx + doc.getTextWidth(brandName) + 1, 10.6);
         }
 
         if (rightMeta) {
@@ -1253,6 +1295,7 @@
 
         try {
             await new Promise(r => setTimeout(r, 40));
+            BRAND_BLUE = resolveBrandAccentRgb();
             const logo = await loadLogoPNG(800);
 
             const proj = (typeof reportData !== 'undefined' && reportData.Project) ? reportData.Project : {};

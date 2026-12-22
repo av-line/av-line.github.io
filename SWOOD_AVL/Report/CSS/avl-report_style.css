@@ -5,7 +5,7 @@
   margin: 0;
   padding: 0;
   box-sizing: border-box;
-  font-family: "Open Sans", sans-serif;
+  font-family: var(--font-ui, "Open Sans", sans-serif);
   font-size: small;
 }
 
@@ -34,7 +34,7 @@ body {
 }
 
 .main-content .card {
-  border-radius: 8px;
+  border-radius: var(--radius-lg, 8px);
   padding: 20px;
   background-color: var(--color-bg-sidebar);
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
@@ -124,7 +124,7 @@ body {
   transform: translateY(-50%);
   align-items: center;
   justify-content: center;
-  border-radius: 1px;
+  border-radius: var(--radius-xs, 1px);
   color: var(--color-text-primary);
   background: var(--color-bg-secondary);
   transition: 0.4s ease;
@@ -175,7 +175,7 @@ body {
   display: flex;
   gap: 12px;
   white-space: nowrap;
-  border-radius: 2px;
+  border-radius: var(--radius-sm, 2px);
   padding: 12px 15px;
   align-items: center;
   text-decoration: none;
@@ -235,7 +235,7 @@ body {
 .sidebar-footer .theme-toggle {
   height: 40px;
   width: 40px;
-  border-radius: 8px;
+  border-radius: var(--radius-lg, 8px);
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -284,7 +284,7 @@ body {
   left: 0;
   min-width: 175px;
   padding: 6px;
-  border-radius: 4px;
+  border-radius: var(--radius-md, 4px);
   display: none !important;
   flex-direction: column;
   gap: 4px;
@@ -310,7 +310,7 @@ body {
   text-align: left;
   padding: 9px 28px 9px 12px;  /* right padding for checkmark */
   border: 0;
-  border-radius: 2px;
+  border-radius: var(--radius-sm, 2px);
   background: transparent;
   color: inherit;
   cursor: pointer;
@@ -351,9 +351,9 @@ body {
         right: 30px;
         width: 50px;
         height: 50px;
-        border-radius: 2px;
+        border-radius: var(--radius-sm, 2px);
         background-color: var(--color-active-primary);
-        color: #fff;
+        color: var(--color-active-contrast, #fff);
         border: none;
         box-shadow: 0 4px 12px var(--color-shadow);
         cursor: pointer;
@@ -390,7 +390,7 @@ body {
       .modal-window {
         background: var(--color-bg-sidebar);
         width: 90%; max-width: 500px;
-        border-radius: 1px;
+        border-radius: var(--radius-xs, 1px);
         box-shadow: 0 10px 40px var(--color-shadow);
         display: flex; flex-direction: column;
         transform: translateY(-20px);
@@ -402,12 +402,12 @@ body {
       .modal-header {
         padding: 15px 20px; border-bottom: 1px solid var(--color-bg-secondary);
         display: flex; justify-content: space-between; align-items: center;
-        color: var(--text-primary);
+        color: var(--color-text-primary);
       }
       .modal-close-btn {
         background: transparent; border: none; color: var(--color-text-primary);
         cursor: pointer; display: flex; align-items: center; justify-content: center;
-        transition: color 0.2s, transform 0.2s; padding: 4px; border-radius: 1px;
+        transition: color 0.2s, transform 0.2s; padding: 4px; border-radius: var(--radius-xs, 1px);
       }
       .modal-close-btn:hover { color: var(--color-active-primary); background: var(--color-bg-secondary); }
       .modal-close-btn:active { transform: scale(0.95); }
@@ -416,15 +416,15 @@ body {
       
       .modal-footer {
         padding: 15px 20px; border-top: 1px solid var(--color-bg-secondary);
-        display: flex; justify-content: space-between; background: var(--color-bg-primary); border-radius: 0 0 1px 1px;
+        display: flex; justify-content: space-between; background: var(--color-bg-primary); border-radius: 0 0 var(--radius-xs, 1px) var(--radius-xs, 1px);
       }
       .modal-nav-btn {
         background: var(--color-bg-sidebar); border: 1px solid var(--color-border-hr);
-        color: var(--color-text-primary); padding: 8px 24px; border-radius: 1px;
+        color: var(--color-text-primary); padding: 8px 24px; border-radius: var(--radius-xs, 1px);
         cursor: pointer; display: flex; align-items: center; justify-content: center;
         transition: all 0.2s; box-shadow: 0 2px 5px rgba(0,0,0,0.1);
       }
-      .modal-nav-btn:hover:not(:disabled) { background: var(--color-active-primary); color: #fff; transform: translateY(-2px); }
+      .modal-nav-btn:hover:not(:disabled) { background: var(--color-active-primary); color: var(--color-active-contrast, #fff); transform: translateY(-2px); }
       .modal-nav-btn:disabled { opacity: 0.4; cursor: not-allowed; border-color: var(--color-bg-secondary); box-shadow: none; }
 
 
@@ -460,4 +460,8 @@ body .tabulator .tabulator-row.tabulator-selected .raw-dimension {
 .tabulator .tabulator-row:has(.fitting-img-cell img) {
   height: auto !important;
   min-height: 60px;
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
 }

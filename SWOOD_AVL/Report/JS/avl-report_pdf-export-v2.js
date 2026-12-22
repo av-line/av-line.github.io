@@ -1,18 +1,40 @@
 // AVL PDF Export v2 — High Fidelity Professional Reporting
 /* global reportData, window, document, QRCode, html2canvas */
 
-    const LOGO_COMPACT = "https://av-line.github.io/images/LogoAV.webp";
-    const t = (...args) => (window.AVL_LANG && window.AVL_LANG.t) ? window.AVL_LANG.t(...args) : args[0];
-
-    const PDF_COLORS = {
-        production: "#0099d9",
-        cabinets: "#3B82F6",
-        bigparts: "#10B981",
-        laminates: "#8B5CF6",
-        programs: "#06B6D4",
-        fittings: "#EC4899",
-        purchase: "#84CC16"
+    const getPdfLogo = () => {
+        if (window.AVL_BRAND && typeof window.AVL_BRAND.getLogo === 'function') {
+            return window.AVL_BRAND.getLogo('printLight') || '';
+        }
+        return "https://av-line.github.io/images/LogoAV.webp";
     };
+    const getPdfHeaderTitle = () => {
+        const lang = (window.AVL_LANG && typeof window.AVL_LANG.getLang === 'function') ? window.AVL_LANG.getLang() : 'en';
+        if (window.AVL_BRAND && typeof window.AVL_BRAND.getPdfHeaderTitle === 'function') {
+            return window.AVL_BRAND.getPdfHeaderTitle(lang);
+        }
+        return t("pdf.header.title") || "AV-LINE PROJECT REPORT";
+    };
+    const getPdfColors = () => {
+        const readVar = (name, fallback) => {
+            try {
+                const v = getComputedStyle(document.documentElement).getPropertyValue(name);
+                return (v && v.trim()) ? v.trim() : fallback;
+            } catch (e) {
+                return fallback;
+            }
+        };
+        const activeFallback = readVar('--color-active-primary', '#0099d9');
+        return {
+            production: readVar('--color-donut-production', activeFallback),
+            cabinets: readVar('--color-donut-cabinets', '#3B82F6'),
+            bigparts: readVar('--color-donut-bigparts', '#10B981'),
+            laminates: readVar('--color-donut-laminates', '#8B5CF6'),
+            programs: readVar('--color-donut-programs', '#06B6D4'),
+            fittings: readVar('--color-donut-fittings', '#EC4899'),
+            purchase: readVar('--color-donut-purchase', '#84CC16')
+        };
+    };
+    const t = (...args) => (window.AVL_LANG && window.AVL_LANG.t) ? window.AVL_LANG.t(...args) : args[0];
 
     const getProjectCounts = () => {
         if (typeof reportData === 'undefined' || !reportData.Project) return {};
@@ -123,6 +145,7 @@
 
         let container = null;
         try {
+            const PDF_COLORS = getPdfColors();
             const proj = reportData.Project;
             const getArray = (v) => Array.isArray(v) ? v : (v ? [v] : []);
             
@@ -192,10 +215,10 @@
                         <div class="pdf-meta-value" style="font-style: italic; font-weight: normal;">${proj.COMMENT_PRJ || '-'}</div>
                     </div>
                     <div class="pdf-section-title" style="margin-top: 25px;">${t("dash.breakdown") || "Component Breakdown"}</div>
-                    <div style="background: #fff; border: 0.5px solid #e2e8f0; padding: 25px; margin-top: 5px; display: flex; align-items: center; gap: 40px;">
+                    <div style="background: var(--pdf-bg, #fff); border: 0.5px solid var(--pdf-border-subtle, #e2e8f0); padding: 25px; margin-top: 5px; display: flex; align-items: center; gap: 40px;">
                         <div style="flex: 0 0 150px;">
                             <svg viewBox="0 0 100 100" style="width: 150px; height: 150px;">
-                                <circle cx="50" cy="50" r="40" fill="transparent" stroke="#f1f5f9" stroke-width="12"></circle>
+                                <circle cx="50" cy="50" r="40" fill="transparent" stroke="var(--pdf-toc-border, #f1f5f9)" stroke-width="12"></circle>
                                 <g id="pdf-donut-segments"></g>
                             </svg>
                         </div>
@@ -209,7 +232,7 @@
                             ${renderLegendItem(t("menu.purchase"), counts.purchase, PDF_COLORS.purchase)}
                         </div>
                     </div>
-                    ${projectImgBase64 ? `<div style="margin-top:20px;text-align:center;"><img src="${projectImgBase64}" style="max-width:100%;max-height:280px;object-fit:contain;border:0.5px solid #e2e8f0;"/></div>` : ''}
+                    ${projectImgBase64 ? `<div style="margin-top:20px;text-align:center;"><img src="${projectImgBase64}" style="max-width:100%;max-height:280px;object-fit:contain;border:0.5px solid var(--pdf-border-subtle, #e2e8f0);"/></div>` : ''}
                 `;
                 container.appendChild(overviewPage);
                 const segs = overviewPage.querySelector("#pdf-donut-segments");
@@ -698,14 +721,16 @@
             <td class="text-sub">${sp.SNR_CABList || '-'}</td>
         </tr>`;
     }
-    function renderLegendItem(label, count, color) { if (count < 0) return ''; return `<div style="display:flex;align-items:center;justify-content:space-between;font-size:9px;color:#1e293b;padding:2px 0;"><div style="display:flex;align-items:center;gap:8px;"><span style="width:8px;height:8px;background-color:${color};border-radius:50%;display:inline-block;"></span><span style="font-weight:600;">${label}</span></div><span style="font-weight:700;color:#0f172a;">${count}</span></div>`; }
+    function renderLegendItem(label, count, color) { if (count < 0) return ''; return `<div style="display:flex;align-items:center;justify-content:space-between;font-size:9px;color:var(--pdf-toc-text, #1e293b);padding:2px 0;"><div style="display:flex;align-items:center;gap:8px;"><span style="width:8px;height:8px;background-color:${color};border-radius:50%;display:inline-block;"></span><span style="font-weight:600;">${label}</span></div><span style="font-weight:700;color:var(--pdf-text, #0f172a);">${count}</span></div>`; }
     function createPage(id, isLand = false) {
         const p = document.createElement('div');
         p.id = id;
         p.className = 'pdf-page' + (isLand ? ' landscape' : '');
         const proj = reportData.Project;
         const pdfName = [proj.PRJ_NR, proj.PRJ_POSITION, proj.PRJ_NAME, (proj.REPORT_TYPE||'') + (proj.REPORT_VERSION||'')].filter(Boolean).join('_').replace(/[\\/:*?"<>|]/g,'_') || 'Report';
-        p.innerHTML = `<div class="pdf-header"><img src="${LOGO_COMPACT}" class="pdf-header-logo"/><span class="pdf-header-title">${t("pdf.header.title") || "AV-LINE PROJECT REPORT"}</span></div><div class="pdf-footer"><div class="pdf-footer-item"><span class="pdf-footer-label">${t("pdf.footer.project") || "Project"}:</span> ${pdfName}</div><div class="pdf-footer-item"><span class="pdf-footer-label">${t("pdf.footer.file") || "File"}:</span> ${proj.FILENAME || '-'}</div></div><span class="pdf-page-number"></span>`;
+        const logoSrc = getPdfLogo();
+        const logoHtml = logoSrc ? `<img src="${logoSrc}" class="pdf-header-logo"/>` : '<span></span>';
+        p.innerHTML = `<div class="pdf-header">${logoHtml}<span class="pdf-header-title">${getPdfHeaderTitle()}</span></div><div class="pdf-footer"><div class="pdf-footer-item"><span class="pdf-footer-label">${t("pdf.footer.project") || "Project"}:</span> ${pdfName}</div><div class="pdf-footer-item"><span class="pdf-footer-label">${t("pdf.footer.file") || "File"}:</span> ${proj.FILENAME || '-'}</div></div><span class="pdf-page-number"></span>`;
         return p;
     }
     function createMetaItem(l, v) { return `<div class="pdf-metadata-item"><div class="pdf-meta-label">${l}</div><div class="pdf-meta-value">${v || '-'}</div></div>`; }

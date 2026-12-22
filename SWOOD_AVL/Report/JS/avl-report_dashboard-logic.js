@@ -5,18 +5,30 @@
  */
 
 (function () {
-    const DONUT_COLORS = {
-        production: "#0099d9",
-        cabinets: "#3B82F6",
-        bigparts: "#10B981",
-        laminates: "#8B5CF6",
-        programs: "#06B6D4",
-        fittings: "#EC4899",
-        purchase: "#84CC16"
+    const getDonutColors = () => {
+        const readVar = (name, fallback) => {
+            try {
+                const v = getComputedStyle(document.documentElement).getPropertyValue(name);
+                return (v && v.trim()) ? v.trim() : fallback;
+            } catch (e) {
+                return fallback;
+            }
+        };
+        const activeFallback = readVar('--color-active-primary', '#0099d9');
+        return {
+            production: readVar('--color-donut-production', activeFallback),
+            cabinets: readVar('--color-donut-cabinets', '#3B82F6'),
+            bigparts: readVar('--color-donut-bigparts', '#10B981'),
+            laminates: readVar('--color-donut-laminates', '#8B5CF6'),
+            programs: readVar('--color-donut-programs', '#06B6D4'),
+            fittings: readVar('--color-donut-fittings', '#EC4899'),
+            purchase: readVar('--color-donut-purchase', '#84CC16')
+        };
     };
 
     const initDashboard = () => {
         if (typeof reportData === 'undefined' || !reportData.Project) return;
+        const DONUT_COLORS = getDonutColors();
         const proj = reportData.Project;
 
         const getArray = (val) => Array.isArray(val) ? val : (val ? [val] : []);

@@ -446,10 +446,25 @@ class AVL3DViewer {
         ];
 
         // 4. SolidWorks CAD Controls setup
+        const getHighlightHexInt = () => {
+            if (window.AVL_BRAND && typeof window.AVL_BRAND.getColorHexInt === 'function') {
+                return window.AVL_BRAND.getColorHexInt('--color-active-primary', 0x0099d9);
+            }
+            try {
+                const raw = getComputedStyle(document.documentElement).getPropertyValue('--color-active-primary').trim();
+                if (/^#([0-9a-fA-F]{6})$/.test(raw)) return parseInt(raw.slice(1), 16);
+                if (/^#([0-9a-fA-F]{3})$/.test(raw)) {
+                    const h = raw.slice(1);
+                    return parseInt(h[0] + h[0] + h[1] + h[1] + h[2] + h[2], 16);
+                }
+            } catch (e) { /* ignore */ }
+            return 0x0099d9;
+        };
+        this.highlightHexInt = getHighlightHexInt();
         this.controls = new SolidWorksControls(this.camera, this.renderer.domElement, this);
         const pivotGeo = new THREE.SphereGeometry(1, 16, 16);
         const pivotMat = new THREE.MeshBasicMaterial({
-            color: 0x0099d9,
+            color: this.highlightHexInt,
             transparent: true,
             opacity: 0.85,
             depthTest: false
@@ -1399,6 +1414,19 @@ class AVL3DViewer {
 
         if (roots.length > 0) {
             this.clearPendingIsolateExit();
+            let hlHex = 0x0099d9;
+            if (window.AVL_BRAND && typeof window.AVL_BRAND.getColorHexInt === 'function') {
+                hlHex = window.AVL_BRAND.getColorHexInt('--color-active-primary', 0x0099d9);
+            } else {
+                try {
+                    const raw = getComputedStyle(document.documentElement).getPropertyValue('--color-active-primary').trim();
+                    if (/^#([0-9a-fA-F]{6})$/.test(raw)) hlHex = parseInt(raw.slice(1), 16);
+                    else if (/^#([0-9a-fA-F]{3})$/.test(raw)) {
+                        const h = raw.slice(1);
+                        hlHex = parseInt(h[0] + h[0] + h[1] + h[1] + h[2] + h[2], 16);
+                    }
+                } catch (e) { /* ignore */ }
+            }
             const meshSet = new Set();
             roots.forEach(rootNode => {
                 rootNode.traverse((c) => {
@@ -1409,14 +1437,14 @@ class AVL3DViewer {
                             if (!c.userData.originalEmissives) c.userData.originalEmissives = c.material.map(m => m.emissive ? m.emissive.clone() : null);
                             if (!c.userData.originalColors) c.userData.originalColors = c.material.map(m => m.color ? m.color.clone() : null);
                             c.material.forEach(m => {
-                                if (m.emissive) m.emissive.setHex(0x0099d9);
-                                if (m.color) m.color.setHex(0x0099d9);
+                                if (m.emissive) m.emissive.setHex(hlHex);
+                                if (m.color) m.color.setHex(hlHex);
                             });
                         } else {
                             if (!c.userData.originalEmissive && c.material.emissive) c.userData.originalEmissive = c.material.emissive.clone();
                             if (!c.userData.originalColor && c.material.color) c.userData.originalColor = c.material.color.clone();
-                            if (c.material.emissive) c.material.emissive.setHex(0x0099d9);
-                            if (c.material.color) c.material.color.setHex(0x0099d9);
+                            if (c.material.emissive) c.material.emissive.setHex(hlHex);
+                            if (c.material.color) c.material.color.setHex(hlHex);
                         }
                     }
                 });

@@ -98,15 +98,37 @@ const updateSidebarVisibility = () => {
     return true;
 };
 
+const DEFAULT_SIDEBAR_BRAND = {
+    name: 'AV-Line',
+    websiteUrl: 'https://www.av-line.de/',
+    logos: {
+        wideLight: 'https://av-line.github.io/images/LogoAVLine.webp',
+        wideDark: 'https://av-line.github.io/images/LogoAVLine.webp',
+        compactLight: 'https://av-line.github.io/images/LogoAV.webp',
+        compactDark: 'https://av-line.github.io/images/LogoAV.webp'
+    }
+};
+const sidebarBrand = (window.AVL_BRAND && typeof window.AVL_BRAND.get === 'function')
+    ? window.AVL_BRAND.get()
+    : DEFAULT_SIDEBAR_BRAND;
+const sidebarIsDark = !!(document.body && document.body.classList.contains('dark-theme'));
+const wideLogoSrc = sidebarIsDark
+    ? (sidebarBrand.logos.wideDark || sidebarBrand.logos.wideLight)
+    : sidebarBrand.logos.wideLight;
+const compactLogoSrc = sidebarIsDark
+    ? (sidebarBrand.logos.compactDark || sidebarBrand.logos.compactLight)
+    : sidebarBrand.logos.compactLight;
+const brandAlt = sidebarBrand.name || 'AV-Line';
+const brandUrl = (typeof sidebarBrand.websiteUrl === 'string') ? sidebarBrand.websiteUrl.trim() : '';
+const wrapLogoLink = (imgHtml) => brandUrl
+    ? `<a href="${brandUrl}" target="_blank" rel="noopener">${imgHtml}</a>`
+    : imgHtml;
+
 const sidebarHTML = `
   <aside class="sidebar collapsed">
     <div class="sidebar-header">
-      <a href="https://www.av-line.de/" target="_blank">
-        <img src="https://av-line.github.io/images/LogoAVLine.webp" alt="AV-Line" class="header-logo logo-wide" />
-      </a>
-      <a href="https://www.av-line.de/" target="_blank">
-        <img src="https://av-line.github.io/images/LogoAV.webp" alt="AV" class="header-logo logo-compact" />
-      </a>
+      ${wrapLogoLink(`<img src="${wideLogoSrc}" alt="${brandAlt}" class="header-logo logo-wide" />`)}
+      ${wrapLogoLink(`<img src="${compactLogoSrc}" alt="${brandAlt}" class="header-logo logo-compact" />`)}
       <button class="sidebar-toggle" aria-label="Toggle sidebar" title="Toggle sidebar">
         <span class="material-symbols-rounded">chevron_left</span>
       </button>

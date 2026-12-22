@@ -1,0 +1,647 @@
+/* avl-report_tables.css — Shared Tabulator, toolbar, detail-view, laminates & programs styles */
+
+/* ── Base Tabulator Theme Fusion ─────────────────────────────────────────── */
+.tabulator {
+  margin-top: 1rem;
+  border: 1px solid var(--color-bg-secondary) !important;
+  background-color: var(--color-bg-primary) !important;
+  color: var(--color-text-primary) !important;
+  font-family: inherit !important;
+  border-radius: var(--radius-xs, 1px) !important;
+}
+
+.tabulator .tabulator-tableholder {
+  background-color: var(--color-bg-primary) !important;
+}
+
+.tabulator-header {
+  border-bottom: 1px solid var(--color-border-hr) !important;
+  color: var(--color-text-primary) !important;
+}
+
+.tabulator-header .tabulator-col {
+  background-color: var(--color-bg-sidebar) !important;
+  color: var(--color-text-primary) !important;
+  border-right: 1px solid var(--color-bg-secondary) !important;
+}
+
+.tabulator-row {
+  background-color: var(--color-bg-sidebar) !important;
+  border-bottom: 1px solid var(--color-bg-secondary) !important;
+  color: var(--color-text-primary) !important;
+  transition: background-color 0.2s;
+}
+
+.tabulator-row:nth-child(even) {
+  background-color: var(--color-bg-primary) !important;
+}
+
+.tabulator-row:hover {
+  background-color: var(--color-hover-secondary) !important;
+  cursor: default;
+}
+
+/* Pointer cursor on interactive master tables */
+#cabinets-table .tabulator-row,
+#bigparts-table .tabulator-row,
+body.page-panels #data-table .tabulator-row:hover,
+#view-panels #data-table .tabulator-row:hover {
+  cursor: pointer;
+}
+
+.tabulator-footer {
+  background-color: var(--color-bg-sidebar) !important;
+  border-top: 1px solid var(--color-border-hr) !important;
+  color: var(--color-text-primary) !important;
+}
+
+.tabulator-footer .tabulator-page {
+  background: var(--color-bg-primary) !important;
+  color: var(--color-text-primary) !important;
+  border: 1px solid var(--color-bg-secondary) !important;
+}
+
+.tabulator-footer .tabulator-page.active {
+  background: var(--color-active-primary) !important;
+  color: var(--color-active-contrast, #fff) !important;
+  border-color: var(--color-active-primary) !important;
+}
+
+.tabulator-row.tabulator-group span {
+  color: var(--color-active-primary) !important;
+  margin-left: 10px;
+}
+
+.tabulator-row.tabulator-selected,
+.tabulator-row.tabulator-selected:nth-child(even) {
+  background-color: var(--color-sel-row-bg) !important;
+  outline: 1px solid var(--color-sel-row-border);
+  color: inherit !important;
+}
+
+.tabulator-row.tabulator-selected:hover {
+  background-color: var(--color-sel-row-hover) !important;
+}
+
+/* ── Table Header Panel & Controls ───────────────────────────────────────── */
+.table-header-panel {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  width: 100%;
+  margin-bottom: 0.5rem;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.control-wrapper {
+  position: relative;
+  display: flex;
+  align-items: center;
+  width: 100%;
+  flex: 1;
+}
+
+.control-wrapper.search-wrap {
+  max-width: 300px;
+}
+
+.control-wrapper.group-wrap {
+  max-width: 200px;
+}
+
+.control-wrapper .control-icon {
+  position: absolute;
+  left: 10px;
+  color: var(--color-active-primary);
+  font-size: 20px;
+  pointer-events: none;
+}
+
+#global-search,
+#group-by,
+#detail-global-search,
+#detail-group-by {
+  padding: 0.5rem 1rem 0.5rem 2.2rem;
+  font-size: 1rem;
+  border-radius: var(--radius-xs, 1px);
+  border: 1px solid var(--color-bg-secondary);
+  width: 100%;
+  outline: none;
+  background-color: var(--color-bg-primary);
+  color: var(--color-text-primary);
+  font-family: inherit;
+}
+
+#global-search:focus,
+#group-by:focus,
+#detail-global-search:focus,
+#detail-group-by:focus {
+  border-color: var(--color-active-primary);
+  box-shadow: 0 0 0 2px var(--color-focus-ring);
+}
+
+#group-by,
+#detail-group-by {
+  cursor: pointer;
+}
+
+/* ── Icon Action & Export Buttons ────────────────────────────────────────── */
+.icon-action-btn,
+.export-icon-btn {
+  background-color: var(--color-bg-primary);
+  border: 1px solid var(--color-bg-secondary);
+  color: var(--color-active-primary);
+  border-radius: var(--radius-xs, 1px);
+  padding: 0 12px;
+  height: 100%;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  transition: all 0.2s;
+  font-family: inherit;
+  font-size: 0.88rem;
+  white-space: nowrap;
+  box-shadow: none;
+}
+
+.icon-action-btn:hover,
+.icon-action-btn.active,
+.export-icon-btn:hover,
+.export-icon-btn.active {
+  background-color: var(--color-hover-secondary);
+  border-color: var(--color-active-primary);
+}
+
+/* ── Export & Action Dropdown Menus ──────────────────────────────────────── */
+.export-menu-content {
+  display: none;
+  position: absolute;
+  right: 0;
+  top: 100%;
+  margin-top: 5px;
+  background-color: var(--color-bg-sidebar);
+  border: 1px solid var(--color-bg-secondary);
+  box-shadow: 0 4px 12px var(--color-shadow);
+  z-index: 100;
+  border-radius: var(--radius-xs, 1px);
+  overflow: hidden;
+  min-width: 150px;
+}
+
+.export-menu-content.show {
+  display: flex;
+  flex-direction: column;
+}
+
+.export-menu-content button {
+  background: none;
+  border: none;
+  padding: 10px 15px;
+  text-align: left;
+  color: var(--color-text-primary);
+  cursor: pointer;
+  border-bottom: 1px solid var(--color-bg-secondary);
+  font-family: inherit;
+  white-space: nowrap;
+}
+
+.export-menu-content button:last-child {
+  border-bottom: none;
+}
+
+.export-menu-content button:hover {
+  background-color: var(--color-hover-secondary);
+}
+
+.dropdown-wrap {
+  position: relative;
+  display: flex;
+  align-items: stretch;
+}
+
+.dropdown-menu {
+  display: none;
+  position: absolute;
+  right: 0;
+  top: 100%;
+  margin-top: 5px;
+  background-color: var(--color-bg-sidebar);
+  border: 1px solid var(--color-bg-secondary);
+  box-shadow: 0 4px 12px var(--color-shadow);
+  z-index: 200;
+  border-radius: var(--radius-xs, 1px);
+  overflow: hidden;
+  min-width: 200px;
+  flex-direction: column;
+}
+
+.dropdown-menu.show {
+  display: flex;
+}
+
+.dropdown-menu button {
+  background: none;
+  border: none;
+  padding: 10px 15px;
+  text-align: left;
+  color: var(--color-text-primary);
+  cursor: pointer;
+  border-bottom: 1px solid var(--color-bg-secondary);
+  font-family: inherit;
+  white-space: nowrap;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.dropdown-menu button:last-child {
+  border-bottom: none;
+}
+
+.dropdown-menu button:hover {
+  background-color: var(--color-hover-secondary);
+}
+
+.dropdown-menu .dropdown-divider {
+  height: 1px;
+  background: var(--color-border-hr);
+  margin: 2px 0;
+}
+
+/* ── Edge Icon Column ────────────────────────────────────────────────────── */
+.tabulator .tabulator-cell.edge-icon-cell {
+  padding: 4px 2px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.tabulator .tabulator-cell.edge-icon-cell svg {
+  flex-shrink: 0;
+}
+
+/* ── Cabinets & BigParts Detail Views ────────────────────────────────────── */
+#detail-components-table .tabulator-cell,
+#detail-smallparts-table .tabulator-cell {
+  padding: 4px;
+}
+
+.component-filename,
+.raw-dimension {
+  color: var(--color-text-placeholder);
+}
+
+.tabulator-row.tabulator-selected .component-filename,
+.tabulator-row.tabulator-selected .raw-dimension {
+  color: var(--color-sel-row-text, #000000) !important;
+}
+
+/* BigPart summary section above smallparts */
+#bp-summary-section {
+  flex-shrink: 0;
+  margin-bottom: 6px;
+}
+
+#bp-summary-section-label {
+  font-size: 0.72rem;
+  text-transform: uppercase;
+  letter-spacing: 0.8px;
+  color: var(--color-active-primary);
+  font-weight: 700;
+  margin-bottom: 2px;
+  padding-left: 2px;
+}
+
+#bp-summary-table .tabulator {
+  margin-top: 0;
+}
+
+#bp-summary-table .tabulator-row {
+  background-color: var(--color-sel-bg) !important;
+  font-weight: 600;
+  cursor: default;
+}
+
+#bp-summary-table .tabulator-row:hover {
+  background-color: var(--color-sel-row-bg) !important;
+}
+
+/* Detail-view 3D Viewer Tooltip (scoped to avoid collision with dashboard.css) */
+.detail-viewer-wrapper .viewer-info-container {
+  position: absolute;
+  top: 15px;
+  left: 15px;
+  z-index: 100;
+}
+
+.detail-viewer-wrapper .viewer-info-icon {
+  font-size: 28px;
+  color: var(--color-active-primary);
+  cursor: help;
+  user-select: none;
+  opacity: 0.8;
+  transition: opacity 0.2s;
+}
+
+.detail-viewer-wrapper .viewer-info-icon:hover {
+  opacity: 1;
+}
+
+.detail-viewer-wrapper .viewer-info-tooltip {
+  position: absolute;
+  top: 0;
+  left: 40px;
+  background: var(--color-bg-sidebar);
+  border: 1px solid var(--color-border-hr);
+  padding: 15px;
+  border-radius: var(--radius-md, 4px);
+  box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+  width: max-content;
+  display: none;
+  flex-direction: column;
+  gap: 10px;
+  pointer-events: none;
+  opacity: 0.95;
+  visibility: visible;
+  transform: none;
+}
+
+.detail-viewer-wrapper .viewer-info-container:hover .viewer-info-tooltip {
+  display: flex;
+}
+
+.detail-viewer-wrapper .viewer-info-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin-bottom: 0;
+}
+
+.detail-viewer-wrapper .viewer-info-row .material-symbols-rounded {
+  font-size: 20px;
+  color: var(--color-active-primary);
+  margin-top: 2px;
+  background: transparent;
+  padding: 0;
+  border: none;
+  border-radius: 0;
+  opacity: 1;
+}
+
+.detail-viewer-wrapper .viewer-info-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.detail-viewer-wrapper .viewer-info-text strong {
+  color: var(--color-text-primary);
+  font-size: 13px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.detail-viewer-wrapper .viewer-info-text span {
+  color: var(--color-text-placeholder);
+  font-size: 12px;
+  opacity: 1;
+  margin-top: 0;
+}
+
+/* Detail Back Button */
+#close-detail-btn {
+  transition: all 0.2s ease;
+  cursor: pointer;
+}
+
+#close-detail-btn:hover {
+  background-color: var(--color-hover-secondary) !important;
+  border-color: var(--color-active-primary) !important;
+  color: var(--color-active-primary) !important;
+}
+
+/* ── Laminates Page Specific Styles ──────────────────────────────────────── */
+.tabulator-row.lam-done,
+.tabulator-row.lam-done:nth-child(even),
+.tabulator-row.lam-done:hover {
+  background-color: var(--color-done-bg) !important;
+  color: var(--color-done-text) !important;
+}
+
+.tabulator-row.lam-done .tabulator-cell {
+  color: var(--color-done-text) !important;
+}
+
+.lam-check-cell {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.lam-check {
+  width: 16px;
+  height: 16px;
+  cursor: pointer;
+  accent-color: var(--color-done-bg);
+}
+
+.tabulator-row.lam-selected,
+.tabulator-row.lam-selected:nth-child(even) {
+  background-color: var(--color-sel-row-bg) !important;
+  outline: 1px solid var(--color-sel-row-border);
+}
+
+.tabulator-row.lam-selected:hover {
+  background-color: var(--color-sel-row-hover) !important;
+}
+
+#lam-sel-bar {
+  display: none;
+  align-items: center;
+  justify-content: space-between;
+  padding: 6px 10px;
+  margin-bottom: 6px;
+  background: var(--color-sel-bg);
+  border: 1px solid var(--color-sel-border);
+  border-radius: var(--radius-sm, 2px);
+  font-size: 0.82rem;
+  color: var(--color-active-primary);
+  font-weight: 600;
+  flex-shrink: 0;
+}
+
+#lam-mark-done {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 12px;
+  background: var(--color-done-bg);
+  color: var(--color-done-text);
+  border: none;
+  border-radius: var(--radius-sm, 2px);
+  font-family: inherit;
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: opacity 0.15s;
+}
+
+#lam-mark-done:hover {
+  opacity: 0.85;
+}
+
+.lam-dual-cell {
+  padding: 4px !important;
+  line-height: 1.4;
+}
+
+.lam-top-row {
+  color: var(--color-active-primary);
+  font-weight: 400;
+}
+
+.lam-bot-row {
+  color: var(--color-text-placeholder);
+  font-weight: 400;
+}
+
+.lam-label {
+  font-size: 0.75em;
+  text-transform: uppercase;
+  margin-right: 4px;
+  opacity: 0.7;
+}
+
+/* ── CNC Programs Page Specific Styles ───────────────────────────────────── */
+.tabulator-row.prog-done,
+.tabulator-row.prog-done:nth-child(even),
+.tabulator-row.prog-done:hover {
+  background-color: var(--color-done-bg) !important;
+  color: var(--color-done-text) !important;
+}
+
+.tabulator-row.prog-done .tabulator-cell {
+  color: var(--color-done-text) !important;
+}
+
+.prog-qr-cell {
+  padding: 3px !important;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.prog-qr-cell .tabulator-cell {
+  padding: 2px 3px;
+}
+
+.prog-qr-mini {
+  background: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 54px;
+  height: 54px;
+  overflow: hidden;
+  border-radius: var(--radius-sm, 2px);
+  margin: auto;
+}
+
+.prog-qr-mini canvas,
+.prog-qr-mini img {
+  display: block;
+  width: 52px !important;
+  height: 52px !important;
+}
+
+.prog-print-cell {
+  padding: 2px !important;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.prog-row-print-btn {
+  background: none;
+  border: 1px solid var(--color-bg-secondary);
+  color: var(--color-active-primary);
+  border-radius: var(--radius-sm, 2px);
+  padding: 3px 5px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.15s;
+}
+
+.prog-row-print-btn:hover {
+  background: var(--color-hover-secondary);
+  border-color: var(--color-active-primary);
+}
+
+.tabulator-row.prog-done .prog-row-print-btn {
+  color: var(--color-active-contrast, #fff);
+  border-color: rgba(255, 255, 255, 0.5);
+}
+
+.prog-check-cell {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.prog-check {
+  width: 16px;
+  height: 16px;
+  cursor: pointer;
+  accent-color: var(--color-done-bg);
+}
+
+.tabulator-row.prog-selected,
+.tabulator-row.prog-selected:nth-child(even) {
+  background-color: var(--color-sel-row-bg) !important;
+  outline: 1px solid var(--color-sel-row-border);
+}
+
+.tabulator-row.prog-selected:hover {
+  background-color: var(--color-sel-row-hover) !important;
+}
+
+#prog-sel-bar {
+  display: none;
+  align-items: center;
+  justify-content: space-between;
+  padding: 6px 10px;
+  margin-bottom: 6px;
+  background: var(--color-sel-bg);
+  border: 1px solid var(--color-sel-border);
+  border-radius: var(--radius-sm, 2px);
+  font-size: 0.82rem;
+  color: var(--color-active-primary);
+  font-weight: 600;
+  flex-shrink: 0;
+}
+
+#prog-mark-done {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 12px;
+  background: var(--color-done-bg);
+  color: var(--color-done-text);
+  border: none;
+  border-radius: var(--radius-sm, 2px);
+  font-family: inherit;
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: opacity 0.15s;
+}
+
+#prog-mark-done:hover {
+  opacity: 0.85;
+}
